@@ -1,4 +1,4 @@
-
+```yaml
 name: Release
 
 on:
@@ -22,6 +22,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Verify Java Environment
+        run: |
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME"
 
       # FIX: Use v4 to avoid installing the deprecated Android SDK "tools" package.
       - name: Set up Android SDK
@@ -85,3 +90,4 @@ jobs:
             APK-Forge-${{ env.VERSION_NAME }}.apk
             APK-Forge-${{ env.VERSION_NAME }}.apk.sha256
           generate_release_notes: false
+```
