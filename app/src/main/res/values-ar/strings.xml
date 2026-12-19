@@ -1,0 +1,353 @@
+<resources>
+    <string name="app_name">APK Forge</string>
+
+    <!-- Primary Destinations & Controls -->
+    <string name="nav_my_clones">نسخي</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="nav_clone">الاستنساخ</string>
+
+    <!-- Common Actions & Status -->
+    <string name="status_offline">آمن دون إنترنت</string>
+    <string name="status_installed">مثبت</string>
+    <string name="status_missing">غير موجود</string>
+    <string name="action_install">تثبيت APK</string>
+    <string name="action_open_app">فتح التطبيق</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_export">حفظ في الملفات</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_dismiss">إخفاء</string>
+    <string name="action_refresh">تحديث</string>
+    <string name="action_copy_error">نسخ الخطأ</string>
+    <string name="error_copied">تم النسخ</string>
+    <string name="action_grant_install_permission">السماح بتثبيت التطبيقات غير المعروفة</string>
+    <string name="action_another_clone">استنساخ تطبيق آخر</string>
+    <string name="analyzing_package_status">جاري فحص الحزمة والمقسمات والتوافق…</string>
+    <string name="export_success_fmt">تم حفظ %1$s (%2$s).</string>
+    <string name="cloned_from_fmt">مستنسخ من %1$s</string>
+    <string name="share_cloned_apk_title">مشاركة ملف APK المستنسخ</string>
+
+    <!-- Unknown Sources Permission Dialog -->
+    <string name="unknown_sources_title">السماح بتثبيت التطبيقات</string>
+    <string name="unknown_sources_desc">يتطلب أندرويد تفعيل خيار \"تثبيت التطبيقات غير المعروفة\" لتطبيق APK Forge قبل تثبيت النسخ المستنسخة.</string>
+
+    <!-- Clone-First Home -->
+    <string name="home_clone_hero_title">استنساخ أي تطبيق أو حزمة Split</string>
+    <string name="home_clone_hero_desc">دمج حزم Split تلقائياً، اختيار معرف حزمة جديد، تعديل الاسم والأيقونة، والتوقيع محلياً للتشغيل جنباً إلى جنب.</string>
+    <string name="home_clone_pick_file">استنساخ من ملف APK / حزمة</string>
+    <string name="home_clone_pick_installed">استنساخ تطبيق مثبت</string>
+    <string name="installed_apps_picker_title">اختر تطبيقاً مثبتاً</string>
+    <string name="installed_apps_search_hint">ابحث باسم التطبيق أو معرف الحزمة…</string>
+    <string name="installed_apps_empty">لم يتم العثور على تطبيقات مطابقة.</string>
+
+    <!-- 4-Step Clone Wizard -->
+    <string name="clone_step_1_source">المصدر</string>
+    <string name="clone_step_3_config">الإعداد</string>
+    <string name="clone_step_5_build">البناء</string>
+    <string name="clone_step_6_result">النتيجة</string>
+
+    <string name="clone_step_select">1. اختيار المصدر</string>
+    <string name="clone_step_audit">تفاصيل التوافق</string>
+    <string name="clone_step_build">3. بناء النسخة</string>
+    <string name="clone_step_result">4. النسخة المستنسخة جاهزة</string>
+
+    <string name="compat_status_clean">فحص التوافق: لا توجد عوائق كبيرة</string>
+    <string name="compat_status_notes">ملاحظات التوافق (%1$d) — اضغط للمراجعة</string>
+    <string name="split_auto_merge_title">الدمج التلقائي لحزم Split مفعل (%1$d أجزاء)</string>
+    <string name="split_auto_merge_desc">سيتم دمج الحزمة الأساسية والأجزاء تلقائياً في ملف APK واحد مستقل متوافق مع هذا الجهاز.</string>
+
+    <!-- Clone Options: Live Preview, Identity, Icon Look & Shape, HSV/Hex Color Picker -->
+    <string name="clone_execute_btn">استنساخ التطبيق</string>
+    <string name="clone_source_prompt">اختر ملف APK أو حزمة (.apks / .apkm / .xapk) أو تطبيقاً مثبتاً لبدء الاستنساخ.</string>
+    <string name="clone_live_preview_title">المعاينة الحية للنسخة</string>
+    <string name="clone_reset_original">استعادة الأصل</string>
+    <string name="clone_preview_original">الأصلي</string>
+    <string name="clone_preview_clone">النسخة</string>
+    <string name="clone_identity_section">هوية التطبيق</string>
+    <string name="clone_target_id_label">معرف الحزمة المستهدف</string>
+    <string name="clone_copy_package_id">نسخ معرف الحزمة</string>
+    <string name="clone_pkg_copied">تم نسخ معرف الحزمة إلى الحافظة.</string>
+    <string name="clone_pkg_generate_new">توليد معرف جديد</string>
+    <string name="clone_pkg_must_differ">يجب أن يختلف معرف الحزمة عن الأصل للتثبيت بجانبه.</string>
+    <string name="clone_pkg_already_installed">الصيغة صحيحة، ولكن الحزمة %1$s مثبتة بالفعل على هذا الجهاز.</string>
+    <string name="clone_pkg_ready">معرف حزمة غير مستخدم • جاهز للتثبيت الموازي.</string>
+    <string name="clone_pkg_err_empty">لا يمكن أن يكون معرف الحزمة فارغاً.</string>
+    <string name="clone_pkg_err_too_long">يتجاوز معرف الحزمة حد أندرويد البالغ 255 حرفاً.</string>
+    <string name="clone_pkg_err_segments">يجب أن يتكون معرف الحزمة من مقطعين على الأقل تفصل بينهما نقطة (مثل com.app.clone).</string>
+    <string name="clone_pkg_err_syntax">يجب أن يبدأ كل مقطع بحرف ويحتوي فقط على أحرف أو أرقام أو شرطات سفلية.</string>
+    <string name="clone_custom_label">اسم التطبيق</string>
+    <string name="clone_icon_mode_label">مظهر أيقونة التطبيق</string>
+    <string name="clone_icon_mode_badge">شارة زاوية</string>
+    <string name="clone_icon_mode_tint">تلوين الأيقونة</string>
+    <string name="clone_icon_mode_none">الأصلية</string>
+    <string name="clone_icon_mode_custom">صورة مخصصة</string>
+    <string name="clone_pick_custom_icon">اختيار صورة للأيقونة</string>
+    <string name="clone_change_custom_icon">تغيير الصورة</string>
+    <string name="clone_custom_icon_required">اختر صورة من المعرض للمتابعة.</string>
+    <string name="clone_icon_shape_label">شكل الأيقونة</string>
+    <string name="clone_shape_original">الأصلي</string>
+    <string name="clone_shape_circle">دائرة</string>
+    <string name="clone_shape_squircle">مربع منحنٍ</string>
+    <string name="clone_shape_rounded_square">مربع مستدير</string>
+    <string name="clone_icon_shape_note">يُطبّق مباشرةً على الأيقونات النقطية وطبقات الأيقونة التكيفية.</string>
+    <string name="clone_color_picker_title">منتقي ألوان الأيقونة</string>
+    <string name="clone_color_target_accent">الأيقونة / الشارة</string>
+    <string name="clone_color_target_bg">لون الخلفية</string>
+    <string name="clone_color_clear_bg">مسح الخلفية</string>
+    <string name="clone_color_suggested">ألوان مقترحة من الأيقونة</string>
+    <string name="clone_color_recent">الألوان الأخيرة</string>
+    <string name="clone_color_hue">درجة اللون</string>
+    <string name="clone_color_sat">التشبع</string>
+    <string name="clone_color_val">السطوع</string>
+    <string name="clone_tint_intensity">شدة التلوين</string>
+    <string name="clone_badge_contrast_fmt">التباين %1$.1f:1</string>
+    <string name="clone_non_blocking_note">يتم التوقيع تلقائياً بمفتاح محلي مخصص لهذا المعرف وإعادة ربط مزودي المحتوى تلقائياً.</string>
+    <string name="clone_preparing_pipeline">جاري تجهيز مسار الاستنساخ</string>
+    <string name="clone_live_logs">سجلات البناء المباشرة</string>
+    <string name="result_signer_sha256_fmt">بصمة التوقيع SHA-256: %1$s</string>
+    <string name="result_verification_details">تفاصيل التحقق (اضغط للتوسيع)</string>
+
+    <!-- My Clones Library -->
+    <string name="library_subtitle">تثبيت أو فتح أو حفظ في الملفات أو مشاركة أو حذف النسخ المستنسخة.</string>
+    <string name="library_empty_title">لا توجد نسخ مستنسخة بعد</string>
+    <string name="library_empty_desc">تظهر التطبيقات المستنسخة هنا جاهزة للتثبيت والحفظ والمشاركة.</string>
+    <string name="library_search_hint">ابحث باسم التطبيق أو معرف الحزمة…</string>
+
+    <!-- Preflight Dialog -->
+    <string name="preflight_title">فحص ما قبل التثبيت</string>
+    <string name="preflight_free_storage">المساحة المتوفرة: %1$s</string>
+    <string name="preflight_clean">لا توجد تعارضات. الحزمة جاهزة لمثبت النظام Android PackageInstaller.</string>
+    <string name="preflight_install_system">التثبيت عبر النظام</string>
+    <string name="preflight_install_anyway">محاولة التثبيت</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_appearance_title">المظهر والألوان</string>
+    <string name="settings_theme_system">النظام</string>
+    <string name="settings_theme_dark">ليلي كوني</string>
+    <string name="settings_theme_light">نهاري فاتح</string>
+    <string name="settings_dynamic_color">ألوان Material You الديناميكية</string>
+    <string name="settings_language_title">اللغة</string>
+    <string name="settings_lang_system">النظام</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_ar">العربية</string>
+    <string name="storage_clean_title">الذاكرة المؤقتة</string>
+    <string name="storage_clean_desc">مسح مساحات العمل والملفات المؤقتة.</string>
+    <string name="storage_clean_btn">مسح المؤقت</string>
+    <string name="storage_clean_result_fmt">تم تحرير %1$s من الملفات المؤقتة.</string>
+    <string name="storage_clean_already_clean">الذاكرة المؤقتة نظيفة بالفعل.</string>
+
+    <!-- Contact the Developer Section (Settings Bottom) -->
+    <string name="contact_dev_title">التواصل مع مطور التطبيق</string>
+    <string name="contact_dev_subtitle">تواصل مباشرة للدعم الفني أو الملاحظات أو الإبلاغ عن الأعطال.</string>
+    <string name="contact_whatsapp_label">واتساب</string>
+    <string name="contact_gmail_label">جيميل</string>
+    <string name="contact_whatsapp_cd">التواصل عبر واتساب على الرقم %1$s</string>
+    <string name="contact_gmail_cd">إرسال بريد إلكتروني عبر جيميل إلى %1$s</string>
+    <string name="contact_whatsapp_fallback_copied">لا يوجد تطبيق واتساب أو متصفح — تم نسخ %1$s</string>
+    <string name="contact_gmail_fallback_copied">لا يوجد تطبيق بريد — تم نسخ %1$s</string>
+    <string name="contact_copied_value_fmt">تم نسخ %1$s إلى الحافظة</string>
+    <string name="contact_email_subject_fmt">APK Forge v%1$s — دعم وملاحظات</string>
+    <string name="contact_email_body_fmt">إصدار التطبيق: %1$s (%2$d)\nنظام أندرويد: %3$s (API %4$d)\nالجهاز: %5$s %6$s\n\nالرسالة:\n</string>
+    <string name="contact_gmail_chooser_title">التواصل عبر البريد الإلكتروني</string>
+    <string name="contact_dev_photo_cd">صورة مطور التطبيق</string>
+    <string name="contact_app_version_fmt">الإصدار %1$s (%2$d)</string>
+
+    <!-- Worker & Install Status / Errors -->
+    <string name="notification_channel_builds">عمليات بناء APK Forge</string>
+    <string name="job_type_clone">استنساخ التطبيق</string>
+    <string name="job_type_split_clone">دمج Split تلقائياً واستنساخ</string>
+    <string name="worker_stage_queued">في قائمة الانتظار</string>
+    <string name="worker_scheduling">جاري جدولة مسار الاستنساخ عبر WorkManager…</string>
+    <string name="worker_preparing">جاري التجهيز…</string>
+    <string name="worker_waiting_slot">في انتظار انتهاء المهمة النشطة…</string>
+    <string name="worker_cloning_fmt">جاري استنساخ %1$s…</string>
+    <string name="worker_cloning_generic">جاري استنساخ التطبيق</string>
+    <string name="worker_success_fmt">اكتمل الاستنساخ والتحقق (%1$s): %2$s</string>
+    <string name="worker_done_generic">اكتمل الاستنساخ</string>
+    <string name="install_status_confirm">قم بتأكيد التثبيت في نافذة نظام أندرويد.</string>
+    <string name="install_status_success">تم تثبيت التطبيق بنجاح.</string>
+
+    <string name="err_oom">نفدت الذاكرة أثناء معالجة هذه الحزمة. أغلق التطبيقات الأخرى وحاول مجدداً.</string>
+    <string name="err_security_denied">رفض نظام أندرويد الإذن المطلوب.</string>
+    <string name="err_file_not_found">تعذر فتح الملف المصدر أو ملف الوجهة.</string>
+    <string name="err_install_unknown_apps">يرجى تفعيل \"تثبيت التطبيقات غير المعروفة\" لتطبيق APK Forge في إعدادات أندرويد قبل التثبيت.</string>
+    <string name="err_install_session_start">تعذر بدء جلسة مثبت الحزم PackageInstaller.</string>
+    <string name="err_install_missing_confirm">أرجع المثبت حالة انتظار التأكيد بدون رابط إجراء.</string>
+    <string name="err_install_canceled">تم إلغاء التثبيت أو رفضه.</string>
+    <string name="err_missing_build_request">بيانات طلب البناء مفقودة.</string>
+    <string name="err_clone_build_failed">فشل بناء النسخة المستنسخة.</string>
+    <string name="err_unexpected_op">حدث خطأ غير متوقع أثناء العملية.</string>
+    <string name="err_export_ref_lost">فُقد مرجع ملف APK؛ يرجى إعادة اختيار الحفظ في الملفات.</string>
+    <string name="err_apk_missing">ملف APK الناتج لم يعد موجوداً على الجهاز.</string>
+    <string name="err_op_canceled">تم إلغاء العملية.</string>
+    <string name="err_open_selected_image">تعذر فتح الصورة المختارة.</string>
+    <string name="err_invalid_selected_image">الملف المختار ليس صورة صالحة.</string>
+    <string name="err_open_source_stream">تعذر قراءة ملف APK المصدر.</string>
+    <string name="err_empty_file">الملف المختار فارغ (0 بايت).</string>
+    <string name="err_analyze_failed">فشل تحليل ملف APK أو حزمة Split.</string>
+    <string name="err_inspect_installed_failed">فشل فحص التطبيق المثبت.</string>
+    <string name="err_source_missing">ملف APK المصدر مفقود أو غير قابل للقراءة.</string>
+    <string name="err_clone_prep_failed">تعذر بدء عملية الاستنساخ.</string>
+    <string name="err_export_open_dest">تعذر فتح مسار ملف الوجهة.</string>
+    <string name="err_export_empty">الملف المحفوظ فارغ.</string>
+    <string name="err_export_failed">فشل حفظ ملف APK في الوجهة.</string>
+    <string name="err_verify_preview">فشل التحقق من النسخة الناتجة.</string>
+    <string name="err_launch_clone">تعذر فتح التطبيق المستنسخ.</string>
+    <string name="err_share_failed">تعذر مشاركة ملف APK.</string>
+
+    <string name="analysis_stage_reading_package">جاري قراءة الحزمة</string>
+    <string name="analysis_stage_reading_splits_fmt">جاري قراءة التقسيمات %1$d/%2$d</string>
+    <string name="analysis_stage_preparing_preview">جاري تحضير المعاينة</string>
+    <string name="analysis_elapsed_fmt">الوقت المنقضي: %1$d ث</string>
+    <string name="analysis_slow_hint">الحزمة كبيرة وقد تستغرق بضع ثوانٍ إضافية. يمكنك الإلغاء في أي وقت.</string>
+    <string name="analysis_cancel">إلغاء</string>
+    <string name="clone_compat_scanning_fmt">ملاحظات التوافق: جاري الفحص… %1$d%%</string>
+    <string name="clone_compat_partial_note">اكتمل الفحص السريع الجزئي — التطبيق جاهز للاستنساخ.</string>
+
+    <!-- Self-clone Guard -->
+    <string name="err_cannot_clone_self">لا يمكن لتطبيق APK Forge استنساخ نفسه. يرجى اختيار تطبيق آخر.</string>
+
+    <!-- Installed App Picker Modal -->
+    <string name="picker_retry">إعادة المحاولة</string>
+    <string name="picker_split_badge_fmt">مقسّم (%1$d)</string>
+    <string name="picker_updated_fmt">تحديث %1$s</string>
+    <string name="picker_copied_package">تم نسخ معرف الحزمة: %1$s</string>
+    <string name="picker_app_count_fmt">%1$d تطبيق</string>
+    <string name="picker_clear_search">مسح البحث</string>
+    <string name="picker_icon_cd_fmt">أيقونة تطبيق %1$s</string>
+
+    <!-- Result Home -->
+    <string name="action_home">الرئيسية</string>
+
+    <!-- One-Tap Clone Updates -->
+    <string name="update_available_badge_fmt">يتوفر تحديث (%1$s ← %2$s)</string>
+    <string name="action_update_clone">تحديث</string>
+    <string name="action_update_from_file">تحديث من ملف</string>
+    <string name="err_update_source_uninstalled">التطبيق الأصلي لم يعد مثبتاً.</string>
+    <string name="err_update_package_mismatch_fmt">الملف المختار هو \'%1$s\' والمتوقع هو \'%2$s\'.</string>
+    <string name="err_update_clone_higher_fmt">النسخة المثبتة إصدارها (%1$d) أعلى من المصدر (%2$d).</string>
+    <string name="err_update_key_mismatch">مفتاح التوقيع مفقود أو تغيّر. لا يمكن التحديث المباشر؛ إلغاء التثبيت وإعادة التثبيت سيمسح بيانات النسخة.</string>
+    <string name="update_reinstall_warning_title">اختلاف مفتاح التوقيع</string>
+    <string name="action_reinstall_wipe_data">إعادة التثبيت (يمسح البيانات)</string>
+    <string name="err_update_storage_low">مساحة التخزين غير كافية لبناء التحديث.</string>
+
+    <!-- App Name Chips & Quick Re-Clone -->
+    <string name="clone_name_chip_plus_1">+ 1</string>
+    <string name="clone_name_chip_clone">+ نسخة</string>
+    <string name="clone_name_suffix_clone">نسخة</string>
+    <string name="result_header_updated">تم التحديث والتحقق</string>
+    <string name="action_clone_again">استنساخ مجدداً</string>
+
+    <!-- App Picker Filter -->
+    <string name="picker_filter_user">المستخدم</string>
+    <string name="picker_filter_system">النظام</string>
+    <string name="picker_filter_both">الكل</string>
+    <string name="picker_system_updated_badge">نظام (محدّث)</string>
+    <string name="picker_system_badge">نظام</string>
+
+    <!-- My Clones Redesign & Quick Re-Clone -->
+    <string name="status_not_installed">غير مثبت</string>
+    <string name="status_update_available">يتوفر تحديث</string>
+    <string name="status_updated">تم التحديث</string>
+    <string name="clone_from_version_fmt">من %1$s الإصدار %2$s</string>
+    <string name="clone_updated_to_fmt">تم التحديث إلى الإصدار %1$s</string>
+    <string name="action_more_options">خيارات إضافية</string>
+    <string name="clone_again_confirm_title">استنساخ مجدداً</string>
+    <string name="clone_again_confirm_body_fmt">إنشاء نسخة جديدة بنفس مظهر أيقونة %1$s:\n\n%2$s\n%3$s</string>
+    <string name="clone_again_pick_file_hint">تم إنشاء هذه النسخة من ملف. اختر ملف APK أو الحزمة الأصلية لاستنساخها مجدداً.</string>
+    <string name="clone_again_confirm_btn">إنشاء النسخة</string>
+    <string name="clone_delete_confirm_title">حذف ملف النسخة؟</string>
+    <string name="clone_delete_confirm_body_fmt">هل تريد حذف %1$s من نسخي؟ إذا كان التطبيق مثبتاً فسيبقى مثبتاً على جهازك.</string>
+    <string name="clone_updated_snackbar_fmt">تم تحديث %1$s إلى الإصدار %2$s</string>
+
+    <!-- Compatibility Verdict -->
+    <string name="compat_verdict_ready">جاهز للاستنساخ</string>
+    <string name="compat_verdict_limits">يعمل مع بعض القيود</string>
+    <string name="compat_verdict_unlikely">من غير المرجح أن يعمل</string>
+    <string name="compat_reason_play_integrity">يستخدم Play Integrity أو تحقق من الترخيص يرفض النسخ المعاد توقيعها.</string>
+    <string name="compat_reason_sig_check">يفحص شهادة التوقيع الخاصة به أثناء التشغيل.</string>
+    <string name="compat_reason_gms">يعتمد على خدمات Google Play أو Firebase المرتبطة بتوقيع الحزمة الأصلية.</string>
+    <string name="compat_reason_dex_refs_fmt">يحتوي على %1$d مرجع ثابت لمعرف الحزمة الأصلية في الكود.</string>
+    <string name="compat_reason_auto_verify">تم تعطيل التحقق التلقائي للروابط في النسخة؛ افتح الروابط من منتقي النظام.</string>
+    <string name="compat_reason_shared_uid">تم إزالة sharedUserId حتى تُثبّت النسخة بشكل مستقل.</string>
+    <string name="compat_reason_obb">يحتوي على ملفات توسعة OBB مرتبطة بمجلد الحزمة الأصلية.</string>
+    <string name="compat_reason_sig_perm">يُعرّف أذونات مخصصة بمستوى التوقيع تمت إعادة ربطها بمعرف النسخة.</string>
+
+    <!-- Key Backup & Restore -->
+    <string name="settings_keys_backup_title">مفاتيح توقيع النسخ</string>
+    <string name="settings_keys_backup_desc">انسخ مفاتيح التوقيع احتياطياً أو استعدها بكلمة مرور لضمان استمرار التحديثات بعد إعادة التثبيت أو تغيير الجهاز.</string>
+    <string name="settings_keys_backup_btn">نسخ المفاتيح</string>
+    <string name="settings_keys_restore_btn">استعادة المفاتيح</string>
+    <string name="keys_backup_passphrase_title">تشفير نسخة المفاتيح</string>
+    <string name="keys_restore_passphrase_title">استعادة نسخة المفاتيح</string>
+    <string name="keys_backup_passphrase_hint">كلمة المرور (6 أحرف على الأقل)</string>
+    <string name="keys_backup_success_fmt">تم نسخ %1$d مفتاح توقيع.</string>
+    <string name="keys_restore_success_fmt">تم استعادة %1$d مفتاح توقيع.</string>
+    <string name="keys_backup_err_empty_pass">أدخل كلمة مرور من 6 أحرف على الأقل.</string>
+    <string name="keys_backup_err_failed">تعذر حفظ النسخة الاحتياطية المشفرة للمفاتيح.</string>
+    <string name="keys_restore_err_wrong_pass">تعذر فك تشفير النسخة. تحقق من كلمة المرور والملف.</string>
+    <string name="update_key_mismatch_backup_hint">إذا كانت لديك نسخة احتياطية للمفاتيح، استعدها من الإعدادات ← مفاتيح توقيع النسخ قبل التحديث.</string>
+
+    <!-- Crash Diagnostics -->
+    <string name="crash_report_title">توقفت الجلسة السابقة فجأة</string>
+    <string name="crash_report_share">مشاركة التقرير</string>
+
+    <!-- Quick Clone & Batch Chains -->
+    <string name="action_quick_clone">استنساخ سريع</string>
+    <string name="clone_copies_label">النسخ</string>
+    <string name="clone_copies_chip_fmt">×%1$d</string>
+    <string name="clone_chain_progress_fmt">النسخة %1$d من %2$d</string>
+    <string name="clone_chain_summary_fmt">تم بناء %1$d من %2$d نسخ</string>
+    <string name="clone_chain_queued_fmt">تم جدولة الاستنساخ السريع: %1$s</string>
+    <string name="clone_chain_copy_failed_fmt">فشلت النسخة %1$d</string>
+    <string name="action_install_next">تثبيت التالي</string>
+    <string name="result_known_app_note_title">ملاحظة عن التطبيق</string>
+
+    <!-- In-App Updater (GitHub Releases) -->
+    <string name="updater_card_title_fmt">يتوفر تحديث: الإصدار %1$s</string>
+    <string name="updater_download_in_app">تنزيل داخل التطبيق</string>
+    <string name="updater_open_github">فتح على GitHub</string>
+    <string name="updater_later">لاحقاً</string>
+    <string name="updater_install_ready">تثبيت التحديث</string>
+    <string name="updater_settings_title">تحديثات التطبيق</string>
+    <string name="updater_settings_auto_check">التحقق من التحديثات تلقائياً</string>
+    <string name="updater_settings_check_now">تحقق الآن</string>
+    <string name="updater_last_checked_fmt">آخر تحقق: %1$s</string>
+    <string name="updater_never_checked">لم يتم التحقق بعد</string>
+    <string name="updater_integrity_blocked">تم تعطيل تثبيت التحديث لفشل التحقق من سلامة التطبيق.</string>
+
+    <!-- Home Tools Section -->
+    <string name="tools_section_title">الأدوات</string>
+    <string name="tool_merge_splits">دمج الحزم</string>
+    <string name="tool_merge_splits_desc">تحويل .apks/.xapk/.apkm إلى APK واحد</string>
+    <string name="tool_extract_apk">استخراج APK</string>
+    <string name="tool_extract_apk_desc">حفظ الملف الأساسي أو الحزمة الكاملة</string>
+    <string name="tool_install_bundle">تثبيت حزمة</string>
+    <string name="tool_install_bundle_desc">تثبيت .apks/.xapk/.apkm مباشرة</string>
+    <string name="tool_resign_align">إعادة التوقيع والمحاذاة</string>
+    <string name="tool_resign_align_desc">محاذاة 4B/16KB وتوقيع v1/v2/v3</string>
+    <string name="tool_inspector">فاحص APK</string>
+    <string name="tool_inspector_desc">البصمات والشهادات والأذونات والبيان</string>
+    <string name="tool_archive_browser">مستعرض الأرشيف</string>
+    <string name="tool_archive_browser_desc">استعراض الملفات ومعاينتها واستخراجها</string>
+    <string name="tool_resign_warning">ملفات APK المعاد توقيعها لها توقيع مختلف ولن تُثبَّت فوق التطبيق الأصلي.</string>
+    <string name="tool_pick_file">اختر ملفاً</string>
+    <string name="tool_pick_installed">اختر تطبيقاً مثبتاً</string>
+    <string name="tool_save_output">حفظ في الملفات</string>
+    <string name="tool_extract_selected">استخراج المحدد</string>
+    <string name="tool_search_hint">بحث...</string>
+    <string name="tool_manifest_title">AndroidManifest.xml</string>
+    <string name="tool_copy">نسخ</string>
+    <string name="tool_copied">تم النسخ</string>
+    <string name="tool_before_after_fp">بصمة SHA-256 قبل / بعد</string>
+    <string name="tool_done_saved">تم الحفظ بنجاح</string>
+    <string name="tool_working">جارٍ المعالجة…</string>
+
+    <!-- Runtime Integrity & Security -->
+    <string name="integrity_warning_banner">رصد فحص السلامة تعديلاً أو مصحح أخطاء. تم تعطيل نسخ/استعادة المفاتيح وتثبيت التحديث.</string>
+    <string name="status_offline_updater_note">معالجة محلية • تحديثات عبر GitHub</string>
+</resources>

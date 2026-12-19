@@ -1,0 +1,6 @@
+{
+  "name": "APK Forge",
+  "description": "Offline APK analyzer, split APK merger, app clone wizard, zipalign and cryptographic signing studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

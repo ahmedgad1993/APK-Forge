@@ -1,0 +1,52 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Center group scaled inside safe zone (66dp of 108dp) -->
+    <group
+        android:scaleX="0.75"
+        android:scaleY="0.75"
+        android:pivotX="54"
+        android:pivotY="54">
+        <!-- Anvil Base & Horn -->
+        <path
+            android:fillColor="#00D2FF"
+            android:pathData="M24,70 L84,70 L80,78 L28,78 Z" />
+        <path
+            android:fillColor="#00B4D8"
+            android:pathData="M38,56 L70,56 L66,70 L42,70 Z" />
+        <path
+            android:fillColor="#E3EDF7"
+            android:pathData="M22,46 L86,46 L80,56 L42,56 L30,56 L16,50 Z" />
+        <!-- Glowing Forge Sparks -->
+        <path
+            android:fillColor="#FF9F1C"
+            android:pathData="M52,38 L56,38 L55,43 L53,43 Z" />
+        <path
+            android:fillColor="#FF9F1C"
+            android:pathData="M68,36 L72,39 L69,41 Z" />
+        <path
+            android:fillColor="#FF9F1C"
+            android:pathData="M36,36 L39,41 L33,39 Z" />
+        <!-- APK Package Cube / Anvil Workpiece -->
+        <path
+            android:fillColor="#00D2FF"
+            android:pathData="M54,20 L76,32 L54,44 L32,32 Z" />
+        <path
+            android:fillColor="#0096C7"
+            android:pathData="M32,32 L54,44 L54,60 L32,48 Z" />
+        <path
+            android:fillColor="#023E8A"
+            android:pathData="M54,44 L76,32 L76,48 L54,60 Z" />
+        <!-- Android Bugdroid Antenna / Circuit lines on Cube -->
+        <path
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.5"
+            android:strokeLineCap="round"
+            android:pathData="M48,26 L44,22 M60,26 L64,22" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M50,30 A4,4 0 0,1 58,30 Z" />
+    </group>
+</vector>

@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-19",
+  "entries": [
+    {
+      "prefix": "com.whatsapp",
+      "family": "WhatsApp",
+      "verdict": "UNLIKELY",
+      "reasonEn": "Verifies package name and signing certificate at launch and via server checks; clones commonly close or refuse login.",
+      "reasonAr": "يتحقق من اسم الحزمة وشهادة التوقيع عند التشغيل وعبر الخادم؛ غالباً ما تُغلق النسخ أو ترفض تسجيل الدخول.",
+      "alternativeEn": "Use WhatsApp's built-in multi-account switch, Android Work Profile, or a secondary user.",
+      "alternativeAr": "استخدم ميزة تعدد الحسابات المدمجة في واتساب أو ملف العمل أو مستخدم ثانوي."
+    },
+    {
+      "prefix": "com.instagram.android",
+      "family": "Instagram",
+      "verdict": "WORKS_WITH_LIMITS",
+      "reasonEn": "Ties push notifications and Meta login checks to the original package signature.",
+      "reasonAr": "يربط الإشعارات وتسجيل الدخول بتوقيع الحزمة الأصلية.",
+      "alternativeEn": "Use Instagram's built-in account switcher or Android Work Profile.",
+      "alternativeAr": "استخدم مبدّل الحسابات المدمج أو ملف العمل في أندرويد."
+    },
+    {
+      "prefix": "com.facebook.katana",
+      "family": "Facebook",
+      "verdict": "WORKS_WITH_LIMITS",
+      "reasonEn": "Shared Meta signature permissions and login providers may break after re-signing.",
+      "reasonAr": "أذونات التوقيع ومزودات تسجيل الدخول المشتركة قد تتوقف بعد إعادة التوقيع.",
+      "alternativeEn": "Use Facebook Lite or Android Work Profile.",
+      "alternativeAr": "استخدم Facebook Lite أو ملف العمل في أندرويد."
+    },
+    {
+      "prefix": "com.facebook.orca",
+      "family": "Messenger",
+      "verdict": "WORKS_WITH_LIMITS",
+      "reasonEn": "Uses signature-bound Meta IPC permissions and push services.",
+      "reasonAr": "يستخدم أذونات IPC وخدمات إشعارات مرتبطة بتوقيع ميتا الأصلي.",
+      "alternativeEn": "Use Android Work Profile or a secondary user.",
+      "alternativeAr": "استخدم ملف العمل أو مستخدم ثانوي في أندرويد."
+    },
+    {
+      "prefix": "com.snapchat.android",
+      "family": "Snapchat",
+      "verdict": "UNLIKELY",
+      "reasonEn": "Enforces Play Integrity and signature attestation that reject re-signed clones.",
+      "reasonAr": "يفرض Play Integrity والتحقق من التوقيع الذي يرفض النسخ المعاد توقيعها.",
+      "alternativeEn": "Use Android Work Profile or a secondary user.",
+      "alternativeAr": "استخدم ملف العمل أو مستخدم ثانوي."
+    },
+    {
+      "prefix": "com.google.android.apps.walletnfcrel",
+      "family": "Google Wallet",
+      "verdict": "UNLIKELY",
+      "reasonEn": "Hardware-backed Play Integrity blocks re-signed payment apps.",
+      "reasonAr": "يحظر Play Integrity المرتبط بالعتاد تشغيل تطبيقات الدفع المعاد توقيعها.",
+      "alternativeEn": "Always use the official unmodified app from Google Play.",
+      "alternativeAr": "استخدم دائماً التطبيق الرسمي غير المعدّل."
+    },
+    {
+      "prefix": "com.paypal.android.p2pmobile",
+      "family": "PayPal",
+      "verdict": "UNLIKELY",
+      "reasonEn": "Banking/payment app with strict attestation and signature verification.",
+      "reasonAr": "تطبيق مالي يفرض تحققاً صارماً من التوقيع وسلامة التطبيق.",
+      "alternativeEn": "Use the official app or a secondary Android user profile.",
+      "alternativeAr": "استخدم التطبيق الرسمي أو ملف مستخدم ثانوي."
+    },
+    {
+      "prefix": "com.revolut.revolut",
+      "family": "Revolut",
+      "verdict": "UNLIKELY",
+      "reasonEn": "Banking app with Play Integrity and signature checks.",
+      "reasonAr": "تطبيق بنكي يفرض فحوصات Play Integrity والتوقيع.",
+      "alternativeEn": "Use the official unmodified app.",
+      "alternativeAr": "استخدم التطبيق الرسمي غير المعدّل."
+    }
+  ]
+}

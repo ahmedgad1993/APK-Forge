@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Never back up private signing keystores, built outputs, or DataStore preferences. -->
+    <exclude domain="file" path="keystores" />
+    <exclude domain="file" path="outputs" />
+    <exclude domain="file" path="datastore" />
+</full-backup-content>
