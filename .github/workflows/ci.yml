@@ -21,6 +21,11 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Verify Java Environment
+        run: |
+          java -version
+          echo "JAVA_HOME=$JAVA_HOME"
+
       # FIX: Upgrade Android SDK setup to v4
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
