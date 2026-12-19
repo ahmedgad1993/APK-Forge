@@ -318,10 +318,49 @@
     <string name="updater_settings_check_now">تحقق الآن</string>
     <string name="updater_last_checked_fmt">آخر تحقق: %1$s</string>
     <string name="updater_never_checked">لم يتم التحقق بعد</string>
-    <string name="updater_integrity_blocked">تم تعطيل تثبيت التحديث لفشل التحقق من سلامة التطبيق.</string>
+    <string name="updater_notification_channel">تحديثات التطبيق</string>
+    <string name="updater_notification_tap_to_view">اضغط لعرض ملاحظات الإصدار والتحديث</string>
+    <string name="updater_downloading_title_fmt">جارٍ تنزيل APK Forge الإصدار %1$s</string>
+    <string name="updater_verifying">جارٍ التحقق من التوقيع والبصمة…</string>
+    <string name="updater_paused">تم إيقاف التنزيل مؤقتاً</string>
+    <string name="updater_pause">إيقاف مؤقت</string>
+    <string name="updater_resume">استئناف</string>
+    <string name="updater_up_to_date_fmt">لديك أحدث إصدار (v%1$s).</string>
+    <string name="updater_no_releases_yet">لا توجد إصدارات منشورة بعد.</string>
+    <string name="updater_updated_success_fmt">تم التحديث إلى الإصدار v%1$s</string>
+    <string name="updater_err_rate_limited_fmt">تم الوصول لحد طلبات GitHub. أعد المحاولة خلال %1$d ثانية.</string>
+    <string name="updater_err_check_failed_fmt">فشل التحقق من التحديث (%1$s).</string>
+    <string name="updater_err_check_failed_generic">تعذر التحقق من التحديثات.</string>
+    <string name="updater_err_missing_url">رابط تنزيل التحديث مفقود.</string>
+    <string name="updater_err_low_space">المساحة التخزينية غير كافية لتنزيل التحديث.</string>
+    <string name="updater_err_download_failed">فشل تنزيل التحديث.</string>
+    <string name="updater_settings_wifi_only">تنزيل التحديثات عبر Wi-Fi فقط</string>
+    <string name="updater_settings_prereleases">تضمين الإصدارات التجريبية</string>
+    <string name="updater_changelog_expand">ملاحظات الإصدار</string>
+    <string name="updater_changelog_collapse">إخفاء الملاحظات</string>
+    <string name="updater_skip_version">تخطي الإصدار</string>
+    <string name="updater_eta_fmt">المتبقي %1$s</string>
+    <string name="updater_speed_fmt">%1$s/ث</string>
+    <string name="updater_signer_mismatch_note">يجب أن يكون التحديث موقعاً بنفس مفتاح التطبيق المثبت حالياً.</string>
+
+    <!-- Install Retry & Export -->
+    <string name="err_install_confirm_launch_failed">تعذر فتح نافذة تأكيد التثبيت. اضغط متابعة التثبيت لإعادة المحاولة.</string>
+    <string name="action_continue_install">متابعة التثبيت</string>
+    <string name="action_save_downloads">حفظ في التنزيلات</string>
+
+    <!-- Digits & Formatting -->
+    <string name="settings_digits_title">أرقام العرض</string>
+    <string name="settings_digits_auto">تلقائي</string>
+    <string name="settings_digits_western">غربية (0-9)</string>
+    <string name="settings_digits_arabic">هندية-عربية (٠-٩)</string>
 
     <!-- Home Tools Section -->
     <string name="tools_section_title">الأدوات</string>
+    <string name="tools_all_button">كل الأدوات</string>
+    <string name="tools_group_inspect">فحص</string>
+    <string name="tools_group_build">بناء</string>
+    <string name="tools_group_sign">توقيع</string>
+    <string name="tools_group_convert">تحويل</string>
     <string name="tool_merge_splits">دمج الحزم</string>
     <string name="tool_merge_splits_desc">تحويل .apks/.xapk/.apkm إلى APK واحد</string>
     <string name="tool_extract_apk">استخراج APK</string>
@@ -334,6 +373,20 @@
     <string name="tool_inspector_desc">البصمات والشهادات والأذونات والبيان</string>
     <string name="tool_archive_browser">مستعرض الأرشيف</string>
     <string name="tool_archive_browser_desc">استعراض الملفات ومعاينتها واستخراجها</string>
+    <string name="tool_compare_apks">مقارنة APK</string>
+    <string name="tool_compare_apks_desc">مقارنة البيان والأذونات والملفات والتوقيعات</string>
+    <string name="tool_resource_viewer">عارض الموارد</string>
+    <string name="tool_resource_viewer_desc">عرض XML الثنائي و resources.arsc للقراءة فقط</string>
+    <string name="tool_cert_manager">التوقيعات والمفاتيح</string>
+    <string name="tool_cert_manager_desc">حالة v1–v4 وسلسلة الشهادات والمخزن</string>
+    <string name="tool_manifest_editor">محرر البيان</string>
+    <string name="tool_manifest_editor_desc">تعديل الاسم والإصدار والنسخ والأذونات</string>
+    <string name="tool_optimizer">المُحسِّن</string>
+    <string name="tool_optimizer_desc">تصفية ABI/اللغة/الكثافة وفحص 16KB ELF</string>
+    <string name="tool_installed_browser">التطبيقات المثبتة</string>
+    <string name="tool_installed_browser_desc">فحص واستخراج ومشاركة وإلغاء التثبيت</string>
+    <string name="tool_icon_studio">استوديو الأيقونة</string>
+    <string name="tool_icon_studio_desc">استخراج وتلوين وتشكيل ومعاينة الأيقونة</string>
     <string name="tool_resign_warning">ملفات APK المعاد توقيعها لها توقيع مختلف ولن تُثبَّت فوق التطبيق الأصلي.</string>
     <string name="tool_pick_file">اختر ملفاً</string>
     <string name="tool_pick_installed">اختر تطبيقاً مثبتاً</string>
@@ -347,7 +400,22 @@
     <string name="tool_done_saved">تم الحفظ بنجاح</string>
     <string name="tool_working">جارٍ المعالجة…</string>
 
-    <!-- Runtime Integrity & Security -->
-    <string name="integrity_warning_banner">رصد فحص السلامة تعديلاً أو مصحح أخطاء. تم تعطيل نسخ/استعادة المفاتيح وتثبيت التحديث.</string>
+    <!-- Quick Clone 2.0 -->
+    <string name="quick_clone_row_title">استنساخ سريع</string>
+    <string name="quick_clone_last_app">آخر تطبيق</string>
+    <string name="quick_clone_shortcut_clone">استنساخ تطبيق</string>
+    <string name="quick_clone_shortcut_last">استنساخ سريع للأخير</string>
+    <string name="quick_clone_start_index">بداية الترقيم</string>
+    <string name="quick_clone_hue_step">تنويع لون الأيقونة تلقائياً</string>
+    <string name="quick_clone_shared_key">مفتاح واحد لكل النسخ</string>
+    <string name="quick_clone_install_after">تثبيت بعد البناء</string>
+    <string name="quick_clone_preview_title">النسخ المخططة</string>
+    <string name="quick_clone_est_storage_fmt">المساحة المتوقعة: %1$s</string>
+    <string name="quick_clone_install_note">يتطلب Android تأكيد تثبيت كل حزمة جديدة بشكل منفصل.</string>
+
+    <!-- Actions -->
+    <string name="action_uninstall">إلغاء التثبيت</string>
+
+    <!-- Status Badge -->
     <string name="status_offline_updater_note">معالجة محلية • تحديثات عبر GitHub</string>
 </resources>

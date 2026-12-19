@@ -91,6 +91,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            LaunchedEffect(prefs.digitStyle) {
+                com.example.apkforge.ui.ForgeFormatter.setGlobalDigitStyle(prefs.digitStyle)
+            }
+
             LaunchedEffect(prefs.autoCheckUpdates) {
                 com.example.apkforge.updater.UpdateCheckWorker.schedulePeriodic(
                     this@MainActivity,
@@ -99,26 +103,55 @@ class MainActivity : ComponentActivity() {
             }
 
             // Safely launch Android PackageInstaller confirmation dialog when at least STARTED;
-            // otherwise post a notification with a PendingIntent so the user is never dropped.
+            // otherwise retain intent + post notification so the user is never dropped.
             val installSessionState by InstallSessionBus.uiState.collectAsStateWithLifecycle()
-            LaunchedEffect(installSessionState.pendingConfirmIntent) {
+            LaunchedEffect(installSessionState.pendingConfirmIntent, installSessionState.confirmLaunchFailed) {
                 val confirmIntent = installSessionState.pendingConfirmIntent ?: return@LaunchedEffect
+                if (installSessionState.confirmLaunchFailed) return@LaunchedEffect
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                    runCatching { startActivity(confirmIntent) }
-                    InstallSessionBus.consumePendingConfirmIntent()
+                    val launchRes = runCatching { startActivity(confirmIntent) }
+                    if (launchRes.isSuccess) {
+                        InstallSessionBus.consumePendingConfirmIntent()
+                    } else {
+                        val cause = launchRes.exceptionOrNull()
+                        val err = com.example.apkforge.UiError(
+                            userMessage = getString(R.string.err_install_confirm_launch_failed),
+                            technicalDetails = com.example.apkforge.CrashReporter.sanitizeDiagnostics(
+                                "${cause?.javaClass?.simpleName}: ${cause?.message}"
+                            ),
+                            messageRes = R.string.err_install_confirm_launch_failed
+                        )
+                        InstallSessionBus.setPendingConfirmForRetry(confirmIntent, installSessionState.targetPackageName, err)
+                        postInstallConfirmNotification(confirmIntent, installSessionState.targetPackageName)
+                    }
                 } else {
                     postInstallConfirmNotification(confirmIntent, installSessionState.targetPackageName)
                     lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                         val pending = InstallSessionBus.uiState.value.pendingConfirmIntent
-                        if (pending != null) {
-                            runCatching { startActivity(pending) }
-                            InstallSessionBus.consumePendingConfirmIntent()
+                        if (pending != null && !InstallSessionBus.uiState.value.confirmLaunchFailed) {
+                            val launchRes = runCatching { startActivity(pending) }
+                            if (launchRes.isSuccess) {
+                                InstallSessionBus.consumePendingConfirmIntent()
+                            } else {
+                                val cause = launchRes.exceptionOrNull()
+                                val err = com.example.apkforge.UiError(
+                                    userMessage = getString(R.string.err_install_confirm_launch_failed),
+                                    technicalDetails = com.example.apkforge.CrashReporter.sanitizeDiagnostics(
+                                        "${cause?.javaClass?.simpleName}: ${cause?.message}"
+                                    ),
+                                    messageRes = R.string.err_install_confirm_launch_failed
+                                )
+                                InstallSessionBus.setPendingConfirmForRetry(pending, InstallSessionBus.uiState.value.targetPackageName, err)
+                            }
                         }
                     }
                 }
             }
 
-            // Automatically resume pending install & check clone updates when returning to foreground
+            // Reconcile stale sessions, resume pending install & check clone updates on foreground
+            LaunchedEffect(Unit) {
+                viewModel.reconcileInstallSessionsAndUpdates()
+            }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                 viewModel.resumePendingInstallIfPermitted()
                 viewModel.refreshUpdateStatuses()
@@ -296,6 +329,12 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
+                            composable<AppRoute.AllTools> {
+                                com.example.apkforge.ui.screens.tools.AllToolsHubScreen(
+                                    onNavigate = ::navigateRoute,
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
                             composable<AppRoute.ToolMergeSplits> {
                                 com.example.apkforge.ui.screens.tools.MergeSplitsToolScreen(
                                     onNavigateBack = { navController.popBackStack() }
@@ -324,6 +363,42 @@ class MainActivity : ComponentActivity() {
                             }
                             composable<AppRoute.ToolArchiveBrowser> {
                                 com.example.apkforge.ui.screens.tools.ArchiveBrowserToolScreen(
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<AppRoute.ToolCompareApks> {
+                                com.example.apkforge.ui.screens.tools.CompareApksToolScreen(
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<AppRoute.ToolResourceViewer> {
+                                com.example.apkforge.ui.screens.tools.ResourceViewerToolScreen(
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<AppRoute.ToolCertManager> {
+                                com.example.apkforge.ui.screens.tools.CertManagerToolScreen(
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<AppRoute.ToolManifestEditor> {
+                                com.example.apkforge.ui.screens.tools.ManifestEditorToolScreen(
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<AppRoute.ToolOptimizer> {
+                                com.example.apkforge.ui.screens.tools.OptimizerToolScreen(
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<AppRoute.ToolInstalledBrowser> {
+                                com.example.apkforge.ui.screens.tools.InstalledBrowserToolScreen(
+                                    viewModel = viewModel,
+                                    onNavigateBack = { navController.popBackStack() }
+                                )
+                            }
+                            composable<AppRoute.ToolIconStudio> {
+                                com.example.apkforge.ui.screens.tools.IconStudioToolScreen(
                                     onNavigateBack = { navController.popBackStack() }
                                 )
                             }
@@ -375,6 +450,20 @@ class MainActivity : ComponentActivity() {
                 intent.putExtra(EXTRA_INTENT_CONSUMED, true)
                 val displayName = ArchiveDetector.resolveDisplayName(this, uri, "imported.apk")
                 viewModel.analyzeUri(uri, displayName, targetRouteAfterAnalyze = AppRoute.CloneWizard)
+            }
+            "com.apkforge.gad.ACTION_SHORTCUT_CLONE" -> {
+                intent.putExtra(EXTRA_INTENT_CONSUMED, true)
+                viewModel.navigateTo(AppRoute.CloneWizard)
+            }
+            "com.apkforge.gad.ACTION_SHORTCUT_QUICK_CLONE_LAST" -> {
+                intent.putExtra(EXTRA_INTENT_CONSUMED, true)
+                val lastPkg = viewModel.userPreferences.value.lastQuickClonePackage
+                val match = viewModel.installedApps.value.firstOrNull { it.packageName == lastPkg }
+                if (match != null) {
+                    viewModel.analyzeInstalledApp(match, targetRouteAfterAnalyze = AppRoute.CloneWizard)
+                } else {
+                    viewModel.navigateTo(AppRoute.CloneWizard)
+                }
             }
         }
     }

@@ -97,22 +97,11 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 fun formatFileSize(bytes: Long): String {
-    if (bytes < 0L) return "\u20660 B\u2069"
-    if (bytes < 1024L) return "\u2066$bytes B\u2069"
-    val nf = java.text.NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = 1
-        maximumFractionDigits = 2
-    }
-    val kb = bytes / 1024.0
-    if (kb < 1024.0) return "\u2066${nf.format(kb)} KB\u2069"
-    val mb = kb / 1024.0
-    if (mb < 1024.0) return "\u2066${nf.format(mb)} MB\u2069"
-    val gb = mb / 1024.0
-    return "\u2066${nf.format(gb)} GB\u2069"
+    return com.example.apkforge.ui.ForgeFormatter.formatBytes(bytes)
 }
 
 fun formatFileSize(context: android.content.Context, bytes: Long): String {
-    return "\u2066${android.text.format.Formatter.formatFileSize(context, bytes.coerceAtLeast(0L))}\u2069"
+    return com.example.apkforge.ui.ForgeFormatter.formatBytes(context, bytes)
 }
 
 fun contrastingInkFor(background: Color): Color {

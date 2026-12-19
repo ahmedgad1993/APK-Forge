@@ -318,10 +318,49 @@
     <string name="updater_settings_check_now">Check now</string>
     <string name="updater_last_checked_fmt">Last checked: %1$s</string>
     <string name="updater_never_checked">Not checked yet</string>
-    <string name="updater_integrity_blocked">Updater install is disabled because app integrity verification failed.</string>
+    <string name="updater_notification_channel">App updates</string>
+    <string name="updater_notification_tap_to_view">Tap to view release notes and update</string>
+    <string name="updater_downloading_title_fmt">Downloading APK Forge v%1$s</string>
+    <string name="updater_verifying">Verifying signature and checksum…</string>
+    <string name="updater_paused">Download paused</string>
+    <string name="updater_pause">Pause</string>
+    <string name="updater_resume">Resume</string>
+    <string name="updater_up_to_date_fmt">You are on the latest version (v%1$s).</string>
+    <string name="updater_no_releases_yet">No releases published yet.</string>
+    <string name="updater_updated_success_fmt">Updated to v%1$s</string>
+    <string name="updater_err_rate_limited_fmt">GitHub rate limit reached. Retry in %1$ds.</string>
+    <string name="updater_err_check_failed_fmt">Update check failed (%1$s).</string>
+    <string name="updater_err_check_failed_generic">Could not check for updates.</string>
+    <string name="updater_err_missing_url">Missing update download URL.</string>
+    <string name="updater_err_low_space">Not enough free storage to download update.</string>
+    <string name="updater_err_download_failed">Update download failed.</string>
+    <string name="updater_settings_wifi_only">Download updates on Wi-Fi only</string>
+    <string name="updater_settings_prereleases">Include pre-releases</string>
+    <string name="updater_changelog_expand">Release notes</string>
+    <string name="updater_changelog_collapse">Hide notes</string>
+    <string name="updater_skip_version">Skip version</string>
+    <string name="updater_eta_fmt">ETA %1$s</string>
+    <string name="updater_speed_fmt">%1$s/s</string>
+    <string name="updater_signer_mismatch_note">The downloaded release must be signed with the same key as this installed app.</string>
+
+    <!-- Install Retry & Export -->
+    <string name="err_install_confirm_launch_failed">Could not open Android install confirmation. Tap Continue installation to retry.</string>
+    <string name="action_continue_install">Continue installation</string>
+    <string name="action_save_downloads">Save to Downloads</string>
+
+    <!-- Digits & Formatting -->
+    <string name="settings_digits_title">Number digits</string>
+    <string name="settings_digits_auto">Auto</string>
+    <string name="settings_digits_western">Western (0-9)</string>
+    <string name="settings_digits_arabic">Arabic-Indic (٠-٩)</string>
 
     <!-- Home Tools Section -->
     <string name="tools_section_title">Tools</string>
+    <string name="tools_all_button">All tools</string>
+    <string name="tools_group_inspect">Inspect</string>
+    <string name="tools_group_build">Build</string>
+    <string name="tools_group_sign">Sign</string>
+    <string name="tools_group_convert">Convert</string>
     <string name="tool_merge_splits">Merge splits</string>
     <string name="tool_merge_splits_desc">Combine .apks/.xapk/.apkm into one APK</string>
     <string name="tool_extract_apk">Extract APK</string>
@@ -334,6 +373,20 @@
     <string name="tool_inspector_desc">Hashes, signers, perms &amp; manifest</string>
     <string name="tool_archive_browser">Archive browser</string>
     <string name="tool_archive_browser_desc">Inspect entries, preview &amp; extract</string>
+    <string name="tool_compare_apks">Compare APKs</string>
+    <string name="tool_compare_apks_desc">Diff manifest, perms, entries &amp; signers</string>
+    <string name="tool_resource_viewer">Resource viewer</string>
+    <string name="tool_resource_viewer_desc">Read-only binary XML &amp; resources.arsc</string>
+    <string name="tool_cert_manager">Signatures &amp; keys</string>
+    <string name="tool_cert_manager_desc">v1–v4 status, cert chain &amp; keystore</string>
+    <string name="tool_manifest_editor">Manifest editor</string>
+    <string name="tool_manifest_editor_desc">Edit label, version, backup &amp; perms</string>
+    <string name="tool_optimizer">Optimizer</string>
+    <string name="tool_optimizer_desc">ABI/locale/density prune &amp; 16KB ELF</string>
+    <string name="tool_installed_browser">Installed apps</string>
+    <string name="tool_installed_browser_desc">Inspect, extract, share or uninstall</string>
+    <string name="tool_icon_studio">Icon Studio</string>
+    <string name="tool_icon_studio_desc">Extract, tint, mask &amp; preview icons</string>
     <string name="tool_resign_warning">Re-signed APKs have a different signature and will not install over the original app.</string>
     <string name="tool_pick_file">Choose file</string>
     <string name="tool_pick_installed">Choose installed app</string>
@@ -347,7 +400,22 @@
     <string name="tool_done_saved">Saved successfully</string>
     <string name="tool_working">Processing…</string>
 
-    <!-- Runtime Integrity & Security -->
-    <string name="integrity_warning_banner">App integrity check flagged a modification or debugger. Key backup/restore and updater install are disabled.</string>
+    <!-- Quick Clone 2.0 -->
+    <string name="quick_clone_row_title">Quick clone</string>
+    <string name="quick_clone_last_app">Last app</string>
+    <string name="quick_clone_shortcut_clone">Clone app</string>
+    <string name="quick_clone_shortcut_last">Quick clone last</string>
+    <string name="quick_clone_start_index">Start index</string>
+    <string name="quick_clone_hue_step">Auto-vary icon color</string>
+    <string name="quick_clone_shared_key">One key for all copies</string>
+    <string name="quick_clone_install_after">Install after build</string>
+    <string name="quick_clone_preview_title">Planned copies</string>
+    <string name="quick_clone_est_storage_fmt">Est. storage: %1$s</string>
+    <string name="quick_clone_install_note">Android requires confirming each new package separately.</string>
+
+    <!-- Actions -->
+    <string name="action_uninstall">Uninstall</string>
+
+    <!-- Status Badge -->
     <string name="status_offline_updater_note">Local processing • Updates via GitHub</string>
 </resources>

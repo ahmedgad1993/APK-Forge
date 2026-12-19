@@ -58,7 +58,12 @@ class CloneOptionsState(
     var selectedBgHex by mutableStateOf(initialBgHex)
     var editingBackgroundColor by mutableStateOf(initialEditingBg)
     var customIconPath by mutableStateOf(initialCustomIconPath)
-    var copiesCount by mutableIntStateOf(initialCopiesCount.coerceIn(1, 5))
+    var copiesCount by mutableIntStateOf(initialCopiesCount.coerceIn(1, 20))
+    var startIndex by mutableIntStateOf(1)
+    var useDotCloneSuffix by mutableStateOf(false)
+    var autoVaryHue by mutableStateOf(true)
+    var sharedKeyForBatch by mutableStateOf(false)
+    var installAfterBuild by mutableStateOf(false)
 
     fun setPackageIdProgrammatic(value: String) {
         packageIdState.setTextAndPlaceCursorAtEnd(value)
@@ -81,7 +86,12 @@ class CloneOptionsState(
                     state.selectedBgHex.orEmpty(),
                     state.editingBackgroundColor,
                     state.customIconPath.orEmpty(),
-                    state.copiesCount
+                    state.copiesCount,
+                    state.startIndex,
+                    state.useDotCloneSuffix,
+                    state.autoVaryHue,
+                    state.sharedKeyForBatch,
+                    state.installAfterBuild
                 )
             },
             restore = { saved ->
@@ -98,7 +108,13 @@ class CloneOptionsState(
                     initialEditingBg = saved[7] as Boolean,
                     initialCustomIconPath = (saved[8] as String).ifEmpty { null },
                     initialCopiesCount = (saved.getOrNull(9) as? Int) ?: 1
-                )
+                ).apply {
+                    startIndex = (saved.getOrNull(10) as? Int)?.coerceIn(1, 999) ?: 1
+                    useDotCloneSuffix = (saved.getOrNull(11) as? Boolean) ?: false
+                    autoVaryHue = (saved.getOrNull(12) as? Boolean) ?: true
+                    sharedKeyForBatch = (saved.getOrNull(13) as? Boolean) ?: false
+                    installAfterBuild = (saved.getOrNull(14) as? Boolean) ?: false
+                }
             }
         )
     }

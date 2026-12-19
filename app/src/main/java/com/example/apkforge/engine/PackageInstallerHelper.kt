@@ -353,9 +353,6 @@ class PackageInstallerHelper(private val context: Context) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 setPackageSource(PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                setRequestUpdateOwnership(true)
-            }
             setInstallReason(PackageManager.INSTALL_REASON_USER)
         }
 
@@ -426,6 +423,32 @@ class PackageInstallerHelper(private val context: Context) {
             userMessage = userMessage,
             technicalDetails = CrashReporter.sanitizeDiagnostics("${t::class.java.simpleName}: $msg\n${t.stackTraceToString().take(2500)}")
         )
+    }
+
+    /**
+     * Abandons inactive/stale PackageInstaller sessions owned by this app after process death.
+     */
+    fun reconcileStaleSessions(maxAgeMs: Long = 30 * 60 * 1000L): Int {
+        return runCatching {
+            val pi = context.packageManager.packageInstaller
+            val now = System.currentTimeMillis()
+            var abandoned = 0
+            for (info in pi.mySessions) {
+                val updatedMs = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    info.updatedMillis
+                } else {
+                    0L
+                }
+                val ageMs = if (updatedMs > 0L) now - updatedMs else maxAgeMs + 1L
+                if (!info.isActive && ageMs > maxAgeMs) {
+                    runCatching {
+                        pi.abandonSession(info.sessionId)
+                        abandoned++
+                    }
+                }
+            }
+            abandoned
+        }.getOrDefault(0)
     }
 
     companion object {

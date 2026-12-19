@@ -192,14 +192,59 @@ interface CloneSnapshotDao {
     suspend fun clearAll()
 }
 
+@Entity(tableName = "clone_queue_items")
+data class CloneQueueItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val batchId: String,
+    val copyIndex: Int,
+    val packageId: String,
+    val appLabel: String,
+    val status: String, // PENDING, RUNNING, SUCCESS, FAILED, CANCELLED
+    val requestJson: String,
+    val outputPath: String? = null,
+    val signerFingerprint: String = "",
+    val errorMessage: String? = null,
+    val installed: Boolean = false,
+    val createdAt: Long,
+    val updatedAt: Long
+)
+
+@Dao
+interface CloneQueueDao {
+    @Query("SELECT * FROM clone_queue_items WHERE batchId = :batchId ORDER BY copyIndex ASC")
+    fun observeBatch(batchId: String): Flow<List<CloneQueueItemEntity>>
+
+    @Query("SELECT * FROM clone_queue_items ORDER BY updatedAt DESC")
+    suspend fun getAll(): List<CloneQueueItemEntity>
+
+    @Query("SELECT * FROM clone_queue_items WHERE status IN ('PENDING', 'RUNNING') ORDER BY createdAt ASC, copyIndex ASC")
+    suspend fun getPendingItems(): List<CloneQueueItemEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<CloneQueueItemEntity>): List<Long>
+
+    @Update
+    suspend fun update(item: CloneQueueItemEntity)
+
+    @Query("UPDATE clone_queue_items SET installed = 1, updatedAt = :now WHERE packageId = :packageId")
+    suspend fun markInstalledByPackage(packageId: String, now: Long)
+
+    @Query("DELETE FROM clone_queue_items WHERE batchId = :batchId")
+    suspend fun deleteBatch(batchId: String)
+
+    @Query("DELETE FROM clone_queue_items")
+    suspend fun clearAll()
+}
+
 @Database(
     entities = [
         BuildJobEntity::class,
         OutputFileEntity::class,
         InstalledAppCacheEntity::class,
-        CloneSnapshotEntity::class
+        CloneSnapshotEntity::class,
+        CloneQueueItemEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class ApkForgeDatabase : RoomDatabase() {
@@ -207,6 +252,7 @@ abstract class ApkForgeDatabase : RoomDatabase() {
     abstract fun outputFileDao(): OutputFileDao
     abstract fun installedAppCacheDao(): InstalledAppCacheDao
     abstract fun cloneSnapshotDao(): CloneSnapshotDao
+    abstract fun cloneQueueDao(): CloneQueueDao
 
     companion object {
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
@@ -274,6 +320,30 @@ abstract class ApkForgeDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `clone_queue_items` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `batchId` TEXT NOT NULL,
+                        `copyIndex` INTEGER NOT NULL,
+                        `packageId` TEXT NOT NULL,
+                        `appLabel` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `requestJson` TEXT NOT NULL,
+                        `outputPath` TEXT,
+                        `signerFingerprint` TEXT NOT NULL DEFAULT '',
+                        `errorMessage` TEXT,
+                        `installed` INTEGER NOT NULL DEFAULT 0,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ApkForgeDatabase? = null
 
@@ -284,7 +354,7 @@ abstract class ApkForgeDatabase : RoomDatabase() {
                     ApkForgeDatabase::class.java,
                     "apk_forge.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }

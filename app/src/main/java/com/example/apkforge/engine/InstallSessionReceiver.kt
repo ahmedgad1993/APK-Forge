@@ -20,7 +20,8 @@ data class InstallSessionUiState(
     val isSuccess: Boolean = false,
     val statusMessage: String = "",
     val error: UiError? = null,
-    val pendingConfirmIntent: Intent? = null
+    val pendingConfirmIntent: Intent? = null,
+    val confirmLaunchFailed: Boolean = false
 )
 
 /**
@@ -55,9 +56,25 @@ object InstallSessionBus {
     }
 
     fun consumePendingConfirmIntent() {
-        if (_uiState.value.pendingConfirmIntent != null) {
-            _uiState.value = _uiState.value.copy(pendingConfirmIntent = null)
+        if (_uiState.value.pendingConfirmIntent != null || _uiState.value.confirmLaunchFailed) {
+            _uiState.value = _uiState.value.copy(
+                pendingConfirmIntent = null,
+                confirmLaunchFailed = false
+            )
         }
+    }
+
+    fun setPendingConfirmForRetry(confirmIntent: Intent, targetPackageName: String, error: UiError) {
+        _uiState.value = _uiState.value.copy(
+            targetPackageName = targetPackageName.ifBlank { _uiState.value.targetPackageName },
+            isInstalling = true,
+            isCompleted = false,
+            isSuccess = false,
+            statusMessage = error.userMessage,
+            error = error,
+            pendingConfirmIntent = confirmIntent,
+            confirmLaunchFailed = true
+        )
     }
 
     fun clearState() {

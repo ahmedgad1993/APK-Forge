@@ -48,8 +48,8 @@ class Phase1To5MasterTest {
     fun appIdentityAndVersionMatchFixedProperties() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         assertEquals("com.apkforge.gad", app.packageName)
-        assertEquals("1.0", BuildConfig.VERSION_NAME)
-        assertEquals(1, BuildConfig.VERSION_CODE)
+        assertEquals("1.0.1", BuildConfig.VERSION_NAME)
+        assertEquals(2, BuildConfig.VERSION_CODE)
     }
 
     @Test
@@ -215,9 +215,13 @@ class Phase1To5MasterTest {
         raw.version = 3
         raw.close()
 
-        // Open with Room applying MIGRATION_3_4 and MIGRATION_4_5
+        // Open with Room applying MIGRATION_3_4, MIGRATION_4_5, and MIGRATION_5_6
         val roomDb = Room.databaseBuilder(app, ApkForgeDatabase::class.java, dbName)
-            .addMigrations(ApkForgeDatabase.MIGRATION_3_4, ApkForgeDatabase.MIGRATION_4_5)
+            .addMigrations(
+                ApkForgeDatabase.MIGRATION_3_4,
+                ApkForgeDatabase.MIGRATION_4_5,
+                ApkForgeDatabase.MIGRATION_5_6
+            )
             .allowMainThreadQueries()
             .build()
         try {

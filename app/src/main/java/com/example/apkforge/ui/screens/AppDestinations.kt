@@ -17,6 +17,9 @@ sealed interface AppRoute {
     data object Settings : AppRoute
 
     @Serializable
+    data object AllTools : AppRoute
+
+    @Serializable
     data object ToolMergeSplits : AppRoute
 
     @Serializable
@@ -33,4 +36,25 @@ sealed interface AppRoute {
 
     @Serializable
     data object ToolArchiveBrowser : AppRoute
+
+    @Serializable
+    data object ToolCompareApks : AppRoute
+
+    @Serializable
+    data object ToolResourceViewer : AppRoute
+
+    @Serializable
+    data object ToolCertManager : AppRoute
+
+    @Serializable
+    data object ToolManifestEditor : AppRoute
+
+    @Serializable
+    data object ToolOptimizer : AppRoute
+
+    @Serializable
+    data object ToolInstalledBrowser : AppRoute
+
+    @Serializable
+    data object ToolIconStudio : AppRoute
 }

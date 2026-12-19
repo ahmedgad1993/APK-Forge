@@ -846,7 +846,8 @@ class ApkForgeCoreRobolectricTest {
                     com.example.apkforge.data.db.ApkForgeDatabase.MIGRATION_1_2,
                     com.example.apkforge.data.db.ApkForgeDatabase.MIGRATION_2_3,
                     com.example.apkforge.data.db.ApkForgeDatabase.MIGRATION_3_4,
-                    com.example.apkforge.data.db.ApkForgeDatabase.MIGRATION_4_5
+                    com.example.apkforge.data.db.ApkForgeDatabase.MIGRATION_4_5,
+                    com.example.apkforge.data.db.ApkForgeDatabase.MIGRATION_5_6
                 )
                 .allowMainThreadQueries()
                 .build()

@@ -3,6 +3,8 @@ package com.example.apkforge.updater
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.android.apksig.ApkVerifier
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -19,6 +21,7 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.Locale
 
+@Serializable
 data class GitHubReleaseInfo(
     val tagName: String,
     val versionName: String,
@@ -28,20 +31,25 @@ data class GitHubReleaseInfo(
     val apkDownloadUrl: String,
     val apkSizeBytes: Long,
     val expectedSha256Hex: String?,
-    val sha256AssetUrl: String?
+    val sha256AssetUrl: String?,
+    val assetId: Long = 0L,
+    val publishedAt: String = "",
+    val etag: String? = null
 )
 
 sealed interface UpdateCheckResult {
     data class UpdateAvailable(val release: GitHubReleaseInfo, val etag: String?) : UpdateCheckResult
     data class UpToDate(val currentVersion: String, val etag: String?) : UpdateCheckResult
+    data class NoReleasesYet(val etag: String?) : UpdateCheckResult
     data class NotModified(val etag: String?) : UpdateCheckResult
     data class RateLimited(val retryAfterSeconds: Long, val message: String) : UpdateCheckResult
-    data class Error(val message: String, val technicalDetails: String = "") : UpdateCheckResult
+    data class Error(val message: String, val technicalDetails: String = "", val isTransient: Boolean = false) : UpdateCheckResult
 }
 
 data class ApkVerificationResult(
     val ok: Boolean,
-    val reason: String
+    val reason: String,
+    val hashMissing: Boolean = false
 )
 
 class GitHubUpdaterClient(
@@ -51,13 +59,18 @@ class GitHubUpdaterClient(
     private val baseApiUrl: String = "https://api.github.com",
     private val allowedHosts: Set<String> = DEFAULT_ALLOWED_HOSTS,
     private val requireHttps: Boolean = true,
+    private val includePrereleases: Boolean = false,
     private val connectTimeoutMs: Int = 12_000,
-    private val readTimeoutMs: Int = 20_000
+    private val readTimeoutMs: Int = 25_000
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun checkLatestRelease(etag: String?): UpdateCheckResult {
-        val url = "$baseApiUrl/repos/$repoOwner/$repoName/releases/latest"
+        val url = if (includePrereleases) {
+            "$baseApiUrl/repos/$repoOwner/$repoName/releases?per_page=5"
+        } else {
+            "$baseApiUrl/repos/$repoOwner/$repoName/releases/latest"
+        }
         return try {
             val conn = openValidatedConnection(
                 startUrl = url,
@@ -74,6 +87,7 @@ class GitHubUpdaterClient(
                 val newEtag = it.getHeaderField("ETag")
                 when (code) {
                     HttpURLConnection.HTTP_NOT_MODIFIED -> UpdateCheckResult.NotModified(newEtag ?: etag)
+                    HttpURLConnection.HTTP_NOT_FOUND -> UpdateCheckResult.NoReleasesYet(newEtag)
                     HttpURLConnection.HTTP_FORBIDDEN, 429 -> {
                         val retrySec = parseRetryAfterSeconds(
                             it.getHeaderField("Retry-After"),
@@ -81,21 +95,33 @@ class GitHubUpdaterClient(
                         )
                         UpdateCheckResult.RateLimited(
                             retryAfterSeconds = retrySec,
-                            message = "GitHub rate limit reached (HTTP $code). Retry in ${retrySec}s."
+                            message = "HTTP $code (${retrySec}s)"
                         )
                     }
                     HttpURLConnection.HTTP_OK -> {
                         val body = it.inputStream.bufferedReader(Charsets.UTF_8).use { r -> r.readText() }
-                        val release = parseReleaseJson(body)
-                            ?: return UpdateCheckResult.UpToDate(appVersionName, newEtag)
-                        if (compareSemVer(release.versionName, appVersionName) > 0) {
-                            UpdateCheckResult.UpdateAvailable(release, newEtag)
+                        val release = if (includePrereleases) {
+                            parseReleasesArrayJson(body)
+                        } else {
+                            parseReleaseJson(body)
+                        }
+                        if (release == null) {
+                            return UpdateCheckResult.UpToDate(appVersionName, newEtag)
+                        }
+                        val withEtag = release.copy(etag = newEtag ?: etag)
+                        if (compareSemVer(withEtag.versionName, appVersionName) > 0) {
+                            UpdateCheckResult.UpdateAvailable(withEtag, newEtag)
                         } else {
                             UpdateCheckResult.UpToDate(appVersionName, newEtag)
                         }
                     }
+                    in 500..599 -> UpdateCheckResult.Error(
+                        message = "HTTP $code",
+                        technicalDetails = "GET $url -> HTTP $code",
+                        isTransient = true
+                    )
                     else -> UpdateCheckResult.Error(
-                        message = "Update check failed (HTTP $code).",
+                        message = "HTTP $code",
                         technicalDetails = "GET $url -> HTTP $code"
                     )
                 }
@@ -108,7 +134,8 @@ class GitHubUpdaterClient(
         } catch (io: IOException) {
             UpdateCheckResult.Error(
                 message = "Could not reach GitHub Releases.",
-                technicalDetails = io.message.orEmpty()
+                technicalDetails = io.message.orEmpty(),
+                isTransient = true
             )
         } catch (t: Throwable) {
             UpdateCheckResult.Error(
@@ -118,13 +145,31 @@ class GitHubUpdaterClient(
         }
     }
 
+    internal fun parseReleasesArrayJson(rawJson: String): GitHubReleaseInfo? {
+        val arr = runCatching { json.parseToJsonElement(rawJson).jsonArray }.getOrNull() ?: return null
+        for (elem in arr) {
+            val obj = runCatching { elem.jsonObject }.getOrNull() ?: continue
+            val parsed = parseReleaseObject(obj, allowPrerelease = true)
+            if (parsed != null) return parsed
+        }
+        return null
+    }
+
     /**
-     * Parses a GitHub release JSON payload, ignoring drafts/prereleases and non-APK assets.
+     * Parses a GitHub release JSON payload, ignoring drafts/prereleases (unless enabled)
+     * and deterministically selecting the APK asset.
      */
     internal fun parseReleaseJson(rawJson: String): GitHubReleaseInfo? {
         val root = json.parseToJsonElement(rawJson).jsonObject
+        return parseReleaseObject(root, allowPrerelease = includePrereleases)
+    }
+
+    private fun parseReleaseObject(
+        root: kotlinx.serialization.json.JsonObject,
+        allowPrerelease: Boolean
+    ): GitHubReleaseInfo? {
         if (root["draft"]?.jsonPrimitive?.booleanOrNull == true) return null
-        if (root["prerelease"]?.jsonPrimitive?.booleanOrNull == true) return null
+        if (!allowPrerelease && root["prerelease"]?.jsonPrimitive?.booleanOrNull == true) return null
 
         val tagName = root["tag_name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
         if (tagName.isBlank()) return null
@@ -132,23 +177,36 @@ class GitHubUpdaterClient(
         val htmlUrl = root["html_url"]?.jsonPrimitive?.contentOrNull
             ?.takeIf { isAllowedUrl(it) }
             ?: "https://github.com/$repoOwner/$repoName/releases/latest"
+        val publishedAt = root["published_at"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val bodyLines = root["body"]?.jsonPrimitive?.contentOrNull.orEmpty()
             .lineSequence()
             .map { it.trim() }
             .filter { it.isNotBlank() }
-            .take(4)
+            .take(10)
             .joinToString("\n")
-            .take(280)
+            .take(900)
 
-        val assets = root["assets"]?.jsonArray.orEmpty().mapNotNull { it.jsonObject }
-        val apkAsset = assets.firstOrNull {
+        val assets = root["assets"]?.jsonArray.orEmpty().mapNotNull { runCatching { it.jsonObject }.getOrNull() }
+        val apkAssets = assets.filter {
             val name = it["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
             name.endsWith(".apk", ignoreCase = true)
-        } ?: return null
+        }
+        val preferredName = "APK-Forge-$version.apk"
+        val apkAsset = apkAssets.firstOrNull {
+            val name = it["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            name.equals(preferredName, ignoreCase = true)
+        } ?: run {
+            val releaseCandidates = apkAssets.filter {
+                val lower = it["name"]?.jsonPrimitive?.contentOrNull.orEmpty().lowercase(Locale.US)
+                !lower.contains("debug") && !lower.contains("unsigned")
+            }
+            if (releaseCandidates.size == 1) releaseCandidates.first() else return null
+        }
 
         val apkName = apkAsset["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val apkUrl = apkAsset["browser_download_url"]?.jsonPrimitive?.contentOrNull.orEmpty()
         if (!isAllowedUrl(apkUrl)) return null
+        val assetId = apkAsset["id"]?.jsonPrimitive?.longOrNull ?: 0L
         val apkSize = apkAsset["size"]?.jsonPrimitive?.longOrNull ?: 0L
         val digestRaw = apkAsset["digest"]?.jsonPrimitive?.contentOrNull
         val inlineSha256 = digestRaw
@@ -172,13 +230,15 @@ class GitHubUpdaterClient(
             apkDownloadUrl = apkUrl,
             apkSizeBytes = apkSize,
             expectedSha256Hex = inlineSha256,
-            sha256AssetUrl = shaAssetUrl
+            sha256AssetUrl = shaAssetUrl,
+            assetId = assetId,
+            publishedAt = publishedAt
         )
     }
 
     /**
-     * Downloads an asset with HTTP Range resume support to `<destFile>.part`, verifies SHA-256
-     * (if provided or available via sidecar URL), and atomically renames to `destFile`.
+     * Downloads an asset with HTTP Range + If-Range resume support, 416 recovery,
+     * final size validation, SHA-256 verification, and atomic rename to `destFile`.
      */
     fun downloadReleaseApk(
         release: GitHubReleaseInfo,
@@ -192,48 +252,23 @@ class GitHubUpdaterClient(
 
             destFile.parentFile?.mkdirs()
             val partFile = File(destFile.parentFile, "${destFile.name}.part")
-            val existingBytes = if (partFile.exists()) partFile.length() else 0L
-
-            val headers = buildMap {
-                put("User-Agent", "APKForge/$appVersionName")
-                put("Accept", "application/octet-stream")
-                if (existingBytes > 0L) {
-                    put("Range", "bytes=$existingBytes-")
-                }
+            val retriedAfter416 = attemptDownloadLoop(
+                release = release,
+                partFile = partFile,
+                expectedHash = expectedHash,
+                allow416Reset = true,
+                isCancelled = isCancelled,
+                onProgress = onProgress
+            )
+            if (retriedAfter416.isFailure) {
+                return Result.failure(retriedAfter416.exceptionOrNull()!!)
             }
 
-            val conn = openValidatedConnection(release.apkDownloadUrl, headers)
-            conn.use {
-                val code = it.responseCode
-                val appendMode = code == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0L
-                if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
-                    return Result.failure(IOException("Download failed with HTTP $code"))
-                }
-                val contentLen = it.contentLengthLong
-                val totalExpected = when {
-                    appendMode && contentLen > 0L -> existingBytes + contentLen
-                    contentLen > 0L -> contentLen
-                    release.apkSizeBytes > 0L -> release.apkSizeBytes
-                    else -> -1L
-                }
-                var downloaded = if (appendMode) existingBytes else 0L
-                val buf = ByteArray(32 * 1024)
-                it.inputStream.use { input ->
-                    FileOutputStream(partFile, appendMode).use { out ->
-                        while (true) {
-                            if (isCancelled()) {
-                                out.flush()
-                                return Result.failure(IOException("Download cancelled"))
-                            }
-                            val read = input.read(buf)
-                            if (read == -1) break
-                            out.write(buf, 0, read)
-                            downloaded += read
-                            onProgress(downloaded, totalExpected)
-                        }
-                        out.flush()
-                    }
-                }
+            if (release.apkSizeBytes > 0L && partFile.length() != release.apkSizeBytes) {
+                partFile.delete()
+                return Result.failure(
+                    IOException("Size mismatch: expected ${release.apkSizeBytes} bytes, got ${partFile.length()} bytes")
+                )
             }
 
             if (expectedHash != null) {
@@ -256,6 +291,76 @@ class GitHubUpdaterClient(
             Result.failure(se)
         } catch (t: Throwable) {
             Result.failure(t)
+        }
+    }
+
+    private fun attemptDownloadLoop(
+        release: GitHubReleaseInfo,
+        partFile: File,
+        expectedHash: String?,
+        allow416Reset: Boolean,
+        isCancelled: () -> Boolean,
+        onProgress: (Long, Long) -> Unit
+    ): Result<Unit> {
+        val existingBytes = if (partFile.exists()) partFile.length() else 0L
+        val headers = buildMap {
+            put("User-Agent", "APKForge/$appVersionName")
+            put("Accept", "application/octet-stream")
+            if (existingBytes > 0L) {
+                put("Range", "bytes=$existingBytes-")
+                if (!release.etag.isNullOrBlank()) {
+                    put("If-Range", release.etag)
+                }
+            }
+        }
+        val conn = openValidatedConnection(release.apkDownloadUrl, headers)
+        conn.use {
+            val code = it.responseCode
+            if (code == 416) {
+                // Range Not Satisfiable: if file is already complete & matches expected size/hash, succeed.
+                val sizeOk = release.apkSizeBytes <= 0L || partFile.length() == release.apkSizeBytes
+                val hashOk = expectedHash == null || (partFile.exists() && sha256File(partFile).equals(expectedHash, ignoreCase = true))
+                if (partFile.exists() && partFile.length() > 0L && sizeOk && hashOk) {
+                    onProgress(partFile.length(), partFile.length())
+                    return Result.success(Unit)
+                }
+                if (allow416Reset) {
+                    partFile.delete()
+                    return attemptDownloadLoop(release, partFile, expectedHash, false, isCancelled, onProgress)
+                }
+                partFile.delete()
+                return Result.failure(IOException("Download failed with HTTP 416"))
+            }
+            val appendMode = code == HttpURLConnection.HTTP_PARTIAL && existingBytes > 0L
+            if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
+                return Result.failure(IOException("Download failed with HTTP $code"))
+            }
+            val contentLen = it.contentLengthLong
+            val totalExpected = when {
+                appendMode && contentLen > 0L -> existingBytes + contentLen
+                contentLen > 0L -> contentLen
+                release.apkSizeBytes > 0L -> release.apkSizeBytes
+                else -> -1L
+            }
+            var downloaded = if (appendMode) existingBytes else 0L
+            val buf = ByteArray(32 * 1024)
+            it.inputStream.use { input ->
+                FileOutputStream(partFile, appendMode).use { out ->
+                    while (true) {
+                        if (isCancelled()) {
+                            out.flush()
+                            return Result.failure(IOException("Download cancelled"))
+                        }
+                        val read = input.read(buf)
+                        if (read == -1) break
+                        out.write(buf, 0, read)
+                        downloaded += read
+                        onProgress(downloaded, totalExpected)
+                    }
+                    out.flush()
+                }
+            }
+            return Result.success(Unit)
         }
     }
 
@@ -331,14 +436,26 @@ class GitHubUpdaterClient(
             "release-assets.githubusercontent.com"
         )
 
+        fun buildVersionedAssetFileName(release: GitHubReleaseInfo): String {
+            val safeVer = release.versionName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val safeName = File(release.apkAssetName).name.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val idPart = if (release.assetId > 0L) "_${release.assetId}" else ""
+            return "v${safeVer}${idPart}_$safeName"
+        }
+
+        fun cleanupStaleUpdates(updatesDir: File, keepPrefix: String? = null) {
+            if (!updatesDir.exists()) return
+            updatesDir.listFiles()?.forEach { f ->
+                if (keepPrefix == null || !f.name.startsWith(keepPrefix)) {
+                    runCatching { f.deleteRecursively() }
+                }
+            }
+        }
+
         fun normalizeVersion(raw: String): String {
             return raw.trim().removePrefix("v").removePrefix("V")
         }
 
-        /**
-         * Compares semantic versions (supports `v1.2.3`, `1.2`, `1.2.3-rc1`).
-         * Returns > 0 if `a > b`, < 0 if `a < b`, 0 if equal.
-         */
         fun compareSemVer(a: String, b: String): Int {
             val cleanA = normalizeVersion(a)
             val cleanB = normalizeVersion(b)
@@ -353,7 +470,7 @@ class GitHubUpdaterClient(
             val preA = cleanA.substringAfter('-', "")
             val preB = cleanB.substringAfter('-', "")
             if (preA == preB) return 0
-            if (preA.isEmpty()) return 1 // release > prerelease
+            if (preA.isEmpty()) return 1
             if (preB.isEmpty()) return -1
             return preA.compareTo(preB)
         }
@@ -380,9 +497,6 @@ class GitHubUpdaterClient(
             return md.digest().joinToString("") { "%02x".format(it) }
         }
 
-        /**
-         * Pure verification check for unit tests and Android PackageManager integration.
-         */
         fun verifyApkIdentity(
             expectedPackageName: String,
             installedVersionCode: Long,
@@ -411,13 +525,19 @@ class GitHubUpdaterClient(
             if (normInstalled.isNotEmpty() && normInstalled.intersect(normDownloaded).isEmpty()) {
                 return ApkVerificationResult(
                     false,
-                    "Signing certificate mismatch. Refusing to install untrusted update."
+                    "Signing certificate mismatch. Install the release signed with the same key as this app."
                 )
             }
             return ApkVerificationResult(true, "Verified")
         }
 
         fun verifyDownloadedApk(context: Context, apkFile: File): ApkVerificationResult {
+            val apksigOk = runCatching {
+                ApkVerifier.Builder(apkFile).setMinCheckedPlatformVersion(26).build().verify().isVerified
+            }.getOrDefault(false)
+            if (!apksigOk) {
+                return ApkVerificationResult(false, "APK cryptographic signature verification failed.")
+            }
             val pm = context.packageManager
             val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 PackageManager.GET_SIGNING_CERTIFICATES

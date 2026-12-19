@@ -18,10 +18,6 @@ val BilingualSansFontFamily = FontFamily(
     Font(R.font.ibm_plex_sans_arabic, FontWeight.Bold)
 )
 
-// Backwards-compatible aliases pointing to the unified bilingual font family
-val SpaceGroteskFontFamily = BilingualSansFontFamily
-val PlusJakartaFontFamily = BilingualSansFontFamily
-
 val ForgeMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Normal),
     Font(R.font.jetbrains_mono, FontWeight.Medium),

@@ -13,9 +13,9 @@ val versionProps = Properties().apply {
     propsFile.inputStream().use { load(it) }
   }
 }
-// DO NOT CHANGE until the owner says so
-val fixedVersionName: String = versionProps.getProperty("VERSION_NAME", "1.0").trim()
-val fixedVersionCode: Int = versionProps.getProperty("VERSION_CODE", "1").trim().toInt()
+// Read from version.properties (VERSION_CODE strictly increases every release)
+val fixedVersionName: String = versionProps.getProperty("VERSION_NAME", "1.0.1").trim()
+val fixedVersionCode: Int = versionProps.getProperty("VERSION_CODE", "2").trim().toInt()
 
 android {
   namespace = "com.example"

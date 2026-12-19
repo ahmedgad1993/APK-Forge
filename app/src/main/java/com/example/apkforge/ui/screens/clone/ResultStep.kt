@@ -108,7 +108,8 @@ internal fun LazyListScope.resultStepItems(
         val cosmic = CosmicTheme.colors
         val context = LocalContext.current
         val haptics = LocalHapticFeedback.current
-        val isArabic = context.resources.configuration.locales.get(0)?.language == "ar"
+        val isArabic = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language == "ar"
+        val errLaunchCloneMsg = stringResource(R.string.err_launch_clone)
         val knownBehavior = remember(originalPackageName) {
             if (originalPackageName.isNotBlank()) {
                 com.example.apkforge.engine.KnownAppBehaviorCatalog.findForPackage(originalPackageName)
@@ -300,7 +301,7 @@ internal fun LazyListScope.resultStepItems(
                             .onFailure { t ->
                                 onActionError(
                                     t.toUiError(
-                                        fallbackMessage = context.getString(R.string.err_launch_clone),
+                                        fallbackMessage = errLaunchCloneMsg,
                                         fallbackRes = R.string.err_launch_clone
                                     )
                                 )

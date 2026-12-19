@@ -351,6 +351,7 @@ fun InstalledAppPicker(
                         }
                     }
                     else -> {
+                        val copiedPkgTemplate = stringResource(R.string.picker_copied_package, "\u0000")
                         LazyColumn(
                             modifier = Modifier
                                 .weight(1f)
@@ -380,7 +381,7 @@ fun InstalledAppPicker(
                                             "Package ID",
                                             app.packageName
                                         )
-                                        val msg = context.getString(R.string.picker_copied_package, app.packageName)
+                                        val msg = copiedPkgTemplate.replace("\u0000", app.packageName)
                                         scope.launch { snackbarHostState.showSnackbar(msg) }
                                     }
                                 )

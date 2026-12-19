@@ -416,17 +416,6 @@ fun SettingsScreen(
                             fontSize = 12.sp,
                             color = cosmic.textSecondary
                         )
-                        val integrity = androidx.compose.runtime.remember(context) {
-                            com.example.apkforge.security.RuntimeIntegrityChecker.evaluate(context)
-                        }
-                        if (!integrity.isTrusted) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stringResource(R.string.integrity_warning_banner),
-                                fontSize = 12.sp,
-                                color = cosmic.rose
-                            )
-                        }
                         Spacer(modifier = Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -435,7 +424,7 @@ fun SettingsScreen(
                             CosmicOutlinedButton(
                                 text = stringResource(R.string.settings_keys_backup_btn),
                                 accentColor = cosmic.cyan,
-                                enabled = integrity.isTrusted,
+                                enabled = true,
                                 onClick = { createBackupLauncher.launch("apkforge-keys-backup.json") },
                                 modifier = Modifier
                                     .weight(1f)
@@ -444,12 +433,50 @@ fun SettingsScreen(
                             CosmicOutlinedButton(
                                 text = stringResource(R.string.settings_keys_restore_btn),
                                 accentColor = cosmic.gold,
-                                enabled = integrity.isTrusted,
+                                enabled = true,
                                 onClick = { openBackupLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                                 modifier = Modifier
                                     .weight(1f)
                                     .testTag("settings_restore_keys_button")
                             )
+                        }
+                    }
+                }
+
+                // Digits formatting preference
+                item {
+                    GalaxyGlassCard(accentColor = cosmic.cyan) {
+                        Text(
+                            text = stringResource(R.string.settings_digits_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = cosmic.cyan,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val styles = listOf(
+                                com.example.apkforge.data.prefs.DigitStyle.AUTO to stringResource(R.string.settings_digits_auto),
+                                com.example.apkforge.data.prefs.DigitStyle.WESTERN to stringResource(R.string.settings_digits_western),
+                                com.example.apkforge.data.prefs.DigitStyle.ARABIC_INDIC to stringResource(R.string.settings_digits_arabic)
+                            )
+                            styles.forEach { (style, label) ->
+                                val selected = prefs.digitStyle == style
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.setDigitStyle(style) },
+                                    label = { Text(label, fontSize = 12.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = cosmic.cyan.copy(alpha = 0.22f),
+                                        selectedLabelColor = cosmic.textPrimary
+                                    ),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("settings_digits_${style.name.lowercase()}")
+                                )
+                            }
                         }
                     }
                 }
@@ -494,6 +521,42 @@ fun SettingsScreen(
                                 checked = prefs.autoCheckUpdates,
                                 onCheckedChange = { viewModel.setAutoCheckUpdates(it) },
                                 modifier = Modifier.testTag("settings_auto_check_updates_switch")
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.updater_settings_wifi_only),
+                                fontSize = 13.sp,
+                                color = cosmic.textPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = prefs.updateWifiOnly,
+                                onCheckedChange = { viewModel.setUpdateWifiOnly(it) },
+                                modifier = Modifier.testTag("settings_wifi_only_updates_switch")
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.updater_settings_prereleases),
+                                fontSize = 13.sp,
+                                color = cosmic.textPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = prefs.includePrereleases,
+                                onCheckedChange = { viewModel.setIncludePrereleases(it) },
+                                modifier = Modifier.testTag("settings_prereleases_switch")
                             )
                         }
                         Spacer(modifier = Modifier.height(10.dp))

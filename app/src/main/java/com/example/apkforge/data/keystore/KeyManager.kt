@@ -153,6 +153,23 @@ class KeyManager(private val context: Context) {
         }
     }
 
+    /**
+     * Lists non-secret key alias identifiers currently stored on disk in the app-private keystore vault.
+     */
+    fun listAllAliases(): List<String> {
+        val dir = keystoreDir
+        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".p12", ignoreCase = true) }
+            ?.sortedBy { it.name }
+            .orEmpty()
+        return files.mapNotNull { file ->
+            when {
+                file.name == DEFAULT_KEYSTORE_FILE -> DEFAULT_KEY_ALIAS
+                PER_PKG_KEY_REGEX.matches(file.name) -> "clone_${file.name.removePrefix("pkg_").removeSuffix(".p12")}"
+                else -> file.name.removeSuffix(".p12")
+            }
+        }
+    }
+
     private fun ensureOrCreateManagedKey(
         fileName: String,
         alias: String,

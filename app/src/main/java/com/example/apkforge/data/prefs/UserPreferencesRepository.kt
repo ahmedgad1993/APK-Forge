@@ -31,6 +31,12 @@ enum class AppLanguage(val tag: String) {
     AR("ar")
 }
 
+enum class DigitStyle {
+    AUTO,
+    WESTERN,
+    ARABIC_INDIC
+}
+
 enum class AppPickerFilter {
     USER,
     SYSTEM,
@@ -41,6 +47,7 @@ data class UserPreferences(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val digitStyle: DigitStyle = DigitStyle.WESTERN,
     val recentColors: List<String> = emptyList(),
     val appPickerFilter: AppPickerFilter = AppPickerFilter.USER,
     val lastIconLookMode: String = "SAFE_ZONE_BADGE",
@@ -49,9 +56,17 @@ data class UserPreferences(
     val lastBgColorHex: String? = null,
     val lastTintIntensity: Float = 0.72f,
     val autoCheckUpdates: Boolean = true,
+    val updateWifiOnly: Boolean = false,
+    val includePrereleases: Boolean = false,
     val lastUpdateCheckMs: Long = 0L,
     val dismissedUpdateVersion: String = "",
-    val updateEtag: String = ""
+    val updateEtag: String = "",
+    val cachedAvailableUpdateJson: String = "",
+    val downloadedUpdateApkPath: String = "",
+    val downloadedUpdateVersion: String = "",
+    val lastInstalledVersionCode: Long = 0L,
+    val lastQuickClonePackage: String = "",
+    val lastQuickCloneLabel: String = ""
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -60,6 +75,7 @@ class UserPreferencesRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val DIGIT_STYLE = stringPreferencesKey("digit_style")
         val RECENT_COLORS = stringPreferencesKey("recent_colors")
         val APP_PICKER_FILTER = stringPreferencesKey("app_picker_filter")
         val LAST_ICON_LOOK_MODE = stringPreferencesKey("last_icon_look_mode")
@@ -68,9 +84,17 @@ class UserPreferencesRepository(private val context: Context) {
         val LAST_BG_COLOR_HEX = stringPreferencesKey("last_bg_color_hex")
         val LAST_TINT_INTENSITY = stringPreferencesKey("last_tint_intensity")
         val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
+        val UPDATE_WIFI_ONLY = booleanPreferencesKey("update_wifi_only")
+        val INCLUDE_PRERELEASES = booleanPreferencesKey("include_prereleases")
         val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
         val UPDATE_ETAG = stringPreferencesKey("update_etag")
+        val CACHED_AVAILABLE_UPDATE_JSON = stringPreferencesKey("cached_available_update_json")
+        val DOWNLOADED_UPDATE_APK_PATH = stringPreferencesKey("downloaded_update_apk_path")
+        val DOWNLOADED_UPDATE_VERSION = stringPreferencesKey("downloaded_update_version")
+        val LAST_INSTALLED_VERSION_CODE = longPreferencesKey("last_installed_version_code")
+        val LAST_QUICK_CLONE_PACKAGE = stringPreferencesKey("last_quick_clone_package")
+        val LAST_QUICK_CLONE_LABEL = stringPreferencesKey("last_quick_clone_label")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.apkForgeDataStore.data.map { prefs ->
@@ -81,6 +105,9 @@ class UserPreferencesRepository(private val context: Context) {
         val lang = runCatching {
             AppLanguage.valueOf(prefs[Keys.APP_LANGUAGE] ?: AppLanguage.SYSTEM.name)
         }.getOrDefault(AppLanguage.SYSTEM)
+        val digitStyle = runCatching {
+            DigitStyle.valueOf(prefs[Keys.DIGIT_STYLE] ?: DigitStyle.WESTERN.name)
+        }.getOrDefault(DigitStyle.WESTERN)
         val pickerFilter = runCatching {
             AppPickerFilter.valueOf(prefs[Keys.APP_PICKER_FILTER] ?: AppPickerFilter.USER.name)
         }.getOrDefault(AppPickerFilter.USER)
@@ -100,6 +127,7 @@ class UserPreferencesRepository(private val context: Context) {
             themeMode = theme,
             dynamicColor = dynamic,
             appLanguage = lang,
+            digitStyle = digitStyle,
             recentColors = colors,
             appPickerFilter = pickerFilter,
             lastIconLookMode = prefs[Keys.LAST_ICON_LOOK_MODE] ?: "SAFE_ZONE_BADGE",
@@ -108,42 +136,52 @@ class UserPreferencesRepository(private val context: Context) {
             lastBgColorHex = lastBg,
             lastTintIntensity = lastTint,
             autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: true,
+            updateWifiOnly = prefs[Keys.UPDATE_WIFI_ONLY] ?: false,
+            includePrereleases = prefs[Keys.INCLUDE_PRERELEASES] ?: false,
             lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
             dismissedUpdateVersion = prefs[Keys.DISMISSED_UPDATE_VERSION].orEmpty(),
-            updateEtag = prefs[Keys.UPDATE_ETAG].orEmpty()
+            updateEtag = prefs[Keys.UPDATE_ETAG].orEmpty(),
+            cachedAvailableUpdateJson = prefs[Keys.CACHED_AVAILABLE_UPDATE_JSON].orEmpty(),
+            downloadedUpdateApkPath = prefs[Keys.DOWNLOADED_UPDATE_APK_PATH].orEmpty(),
+            downloadedUpdateVersion = prefs[Keys.DOWNLOADED_UPDATE_VERSION].orEmpty(),
+            lastInstalledVersionCode = prefs[Keys.LAST_INSTALLED_VERSION_CODE] ?: 0L,
+            lastQuickClonePackage = prefs[Keys.LAST_QUICK_CLONE_PACKAGE].orEmpty(),
+            lastQuickCloneLabel = prefs[Keys.LAST_QUICK_CLONE_LABEL].orEmpty()
         )
     }
 
     suspend fun getSnapshot(): UserPreferences = preferencesFlow.first()
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        context.apkForgeDataStore.edit { prefs ->
-            prefs[Keys.THEME_MODE] = mode.name
-        }
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
     }
 
     suspend fun setDynamicColor(enabled: Boolean) {
-        context.apkForgeDataStore.edit { prefs ->
-            prefs[Keys.DYNAMIC_COLOR] = enabled
-        }
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.DYNAMIC_COLOR] = enabled }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {
-        context.apkForgeDataStore.edit { prefs ->
-            prefs[Keys.APP_LANGUAGE] = language.name
-        }
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.APP_LANGUAGE] = language.name }
+    }
+
+    suspend fun setDigitStyle(style: DigitStyle) {
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.DIGIT_STYLE] = style.name }
     }
 
     suspend fun setAppPickerFilter(filter: AppPickerFilter) {
-        context.apkForgeDataStore.edit { prefs ->
-            prefs[Keys.APP_PICKER_FILTER] = filter.name
-        }
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.APP_PICKER_FILTER] = filter.name }
     }
 
     suspend fun setAutoCheckUpdates(enabled: Boolean) {
-        context.apkForgeDataStore.edit { prefs ->
-            prefs[Keys.AUTO_CHECK_UPDATES] = enabled
-        }
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.AUTO_CHECK_UPDATES] = enabled }
+    }
+
+    suspend fun setUpdateWifiOnly(enabled: Boolean) {
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.UPDATE_WIFI_ONLY] = enabled }
+    }
+
+    suspend fun setIncludePrereleases(enabled: Boolean) {
+        context.apkForgeDataStore.edit { prefs -> prefs[Keys.INCLUDE_PRERELEASES] = enabled }
     }
 
     suspend fun recordUpdateCheck(timestampMs: Long, etag: String?) {
@@ -155,9 +193,54 @@ class UserPreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun saveAvailableUpdateJson(json: String, etag: String?, timestampMs: Long) {
+        context.apkForgeDataStore.edit { prefs ->
+            prefs[Keys.CACHED_AVAILABLE_UPDATE_JSON] = json
+            prefs[Keys.LAST_UPDATE_CHECK_MS] = timestampMs
+            if (etag != null) prefs[Keys.UPDATE_ETAG] = etag
+        }
+    }
+
+    suspend fun clearAvailableUpdate(etag: String?, timestampMs: Long) {
+        context.apkForgeDataStore.edit { prefs ->
+            prefs.remove(Keys.CACHED_AVAILABLE_UPDATE_JSON)
+            prefs.remove(Keys.DOWNLOADED_UPDATE_APK_PATH)
+            prefs.remove(Keys.DOWNLOADED_UPDATE_VERSION)
+            prefs[Keys.LAST_UPDATE_CHECK_MS] = timestampMs
+            if (etag != null) prefs[Keys.UPDATE_ETAG] = etag
+        }
+    }
+
+    suspend fun recordDownloadedUpdate(version: String, apkPath: String) {
+        context.apkForgeDataStore.edit { prefs ->
+            prefs[Keys.DOWNLOADED_UPDATE_VERSION] = version
+            prefs[Keys.DOWNLOADED_UPDATE_APK_PATH] = apkPath
+        }
+    }
+
+    suspend fun clearDownloadedUpdate() {
+        context.apkForgeDataStore.edit { prefs ->
+            prefs.remove(Keys.DOWNLOADED_UPDATE_APK_PATH)
+            prefs.remove(Keys.DOWNLOADED_UPDATE_VERSION)
+        }
+    }
+
+    suspend fun setLastInstalledVersionCode(versionCode: Long) {
+        context.apkForgeDataStore.edit { prefs ->
+            prefs[Keys.LAST_INSTALLED_VERSION_CODE] = versionCode
+        }
+    }
+
     suspend fun setDismissedUpdateVersion(version: String) {
         context.apkForgeDataStore.edit { prefs ->
             prefs[Keys.DISMISSED_UPDATE_VERSION] = version
+        }
+    }
+
+    suspend fun recordLastQuickClone(packageName: String, label: String) {
+        context.apkForgeDataStore.edit { prefs ->
+            prefs[Keys.LAST_QUICK_CLONE_PACKAGE] = packageName
+            prefs[Keys.LAST_QUICK_CLONE_LABEL] = label
         }
     }
 

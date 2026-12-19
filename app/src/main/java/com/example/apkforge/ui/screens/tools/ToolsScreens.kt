@@ -140,13 +140,15 @@ fun MergeSplitsToolScreen(onNavigateBack: () -> Unit) {
     var outputFile by remember { mutableStateOf<File?>(null) }
     var activeJob by remember { mutableStateOf<Job?>(null) }
     var cancelToken by remember { mutableStateOf(AtomicCancellationToken()) }
+    val doneSavedMsg = stringResource(R.string.tool_done_saved)
+    val workingMsg = stringResource(R.string.tool_working)
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.android.package-archive")) { dest ->
         val src = outputFile ?: return@rememberLauncherForActivityResult
         if (dest != null) {
             scope.launch(Dispatchers.IO) {
                 runCatching { ApkToolsEngine.copyFileToUri(context, src, dest) }
-                    .onSuccess { withContext(Dispatchers.Main) { statusText = context.getString(R.string.tool_done_saved) } }
+                    .onSuccess { withContext(Dispatchers.Main) { statusText = doneSavedMsg } }
                     .onFailure { t -> withContext(Dispatchers.Main) { errorText = t.message } }
             }
         }
@@ -159,7 +161,7 @@ fun MergeSplitsToolScreen(onNavigateBack: () -> Unit) {
         errorText = null
         outputFile = null
         isWorking = true
-        statusText = context.getString(R.string.tool_working)
+        statusText = workingMsg
         activeJob = scope.launch {
             try {
                 val name = ArchiveDetector.resolveDisplayName(context, uri, "bundle.apks")
@@ -238,13 +240,14 @@ fun ExtractApkToolScreen(viewModel: ApkForgeViewModel, onNavigateBack: () -> Uni
     var statusText by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
     var extractedFile by remember { mutableStateOf<File?>(null) }
+    val doneSavedMsg = stringResource(R.string.tool_done_saved)
 
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
         val src = extractedFile ?: return@rememberLauncherForActivityResult
         if (dest != null) {
             scope.launch(Dispatchers.IO) {
                 runCatching { ApkToolsEngine.copyFileToUri(context, src, dest) }
-                    .onSuccess { withContext(Dispatchers.Main) { statusText = context.getString(R.string.tool_done_saved) } }
+                    .onSuccess { withContext(Dispatchers.Main) { statusText = doneSavedMsg } }
                     .onFailure { t -> withContext(Dispatchers.Main) { errorText = t.message } }
             }
         }
@@ -332,12 +335,13 @@ fun InstallBundleToolScreen(onNavigateBack: () -> Unit) {
     var isWorking by remember { mutableStateOf(false) }
     var statusText by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
+    val workingMsg = stringResource(R.string.tool_working)
 
     val pickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         isWorking = true
         errorText = null
-        statusText = context.getString(R.string.tool_working)
+        statusText = workingMsg
         scope.launch {
             try {
                 val name = ArchiveDetector.resolveDisplayName(context, uri, "bundle.apks")

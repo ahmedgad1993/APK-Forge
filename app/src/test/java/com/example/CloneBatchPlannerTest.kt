@@ -13,8 +13,8 @@ class CloneBatchPlannerTest {
 
     @Test
     fun planIdentitiesAvoidsInstalledExistingAndIntraBatchCollisions() {
-        val installed = setOf("com.example.chat1", "com.example.chat3")
-        val existingClones = setOf("com.example.chat2")
+        val installed = setOf("com.example.chat_c1", "com.example.chat_c3")
+        val existingClones = setOf("com.example.chat_c2")
         val existingLabels = setOf("Chat 1", "Chat 2", "Chat 4")
 
         val planned = CloneBatchPlanner.planIdentities(
@@ -40,7 +40,7 @@ class CloneBatchPlannerTest {
             assertTrue("Should skip existing label ${suggestion.appLabel}", suggestion.appLabel !in existingLabels)
             assertNotEquals("com.apkforge.gad", suggestion.packageId)
         }
-        assertEquals(listOf("com.example.chat4", "com.example.chat5", "com.example.chat6"), planned.map { it.packageId })
+        assertEquals(listOf("com.example.chat_c4", "com.example.chat_c5", "com.example.chat_c6"), planned.map { it.packageId })
     }
 
     @Test

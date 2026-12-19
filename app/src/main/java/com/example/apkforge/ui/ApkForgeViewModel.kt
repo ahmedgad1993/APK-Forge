@@ -358,7 +358,7 @@ class ApkForgeViewModel @JvmOverloads constructor(
         val app = getApplication<Application>()
         viewModelScope.launch(Dispatchers.IO + ioExceptionHandler) {
             val result = runCatching {
-                val out = app.contentResolver.openOutputStream(destUri)
+                val out = openTruncatingOutputStream(app, destUri)
                     ?: throw IllegalStateException("Cannot open backup destination")
                 out.use { stream -> keyManager.exportEncryptedBackup(passphrase, stream) }
             }
@@ -417,11 +417,34 @@ class ApkForgeViewModel @JvmOverloads constructor(
     }
 
     fun startAppUpdateDownload(release: com.example.apkforge.updater.GitHubReleaseInfo) {
-        com.example.apkforge.updater.UpdateActions.startDownload(getApplication(), release)
+        val wifiOnly = userPreferences.value.updateWifiOnly
+        com.example.apkforge.updater.UpdateActions.startDownload(getApplication(), release, wifiOnly)
     }
 
-    fun cancelAppUpdateDownload() {
-        com.example.apkforge.updater.UpdateActions.cancelDownload(getApplication())
+    fun pauseAppUpdateDownload() {
+        com.example.apkforge.updater.UpdateActions.pauseDownload(getApplication())
+    }
+
+    fun cancelAppUpdateDownload(release: com.example.apkforge.updater.GitHubReleaseInfo? = null) {
+        com.example.apkforge.updater.UpdateActions.cancelDownload(getApplication(), release)
+    }
+
+    fun setUpdateWifiOnly(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO + ioExceptionHandler) {
+            prefsRepo.setUpdateWifiOnly(enabled)
+        }
+    }
+
+    fun setIncludePrereleases(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO + ioExceptionHandler) {
+            prefsRepo.setIncludePrereleases(enabled)
+        }
+    }
+
+    fun setDigitStyle(style: com.example.apkforge.data.prefs.DigitStyle) {
+        viewModelScope.launch(Dispatchers.IO + ioExceptionHandler) {
+            prefsRepo.setDigitStyle(style)
+        }
     }
 
     fun preparePendingExport(file: File) {
@@ -486,10 +509,15 @@ class ApkForgeViewModel @JvmOverloads constructor(
                     )
                     return@launch
                 }
-                installerHelper.installSingleApkSession(apkFile, expectedPackage)
-                if (expectedPackage.isNotBlank()) {
-                    markChainCopyInstalled(expectedPackage)
-                }
+                installerHelper.installSingleApkSession(
+                    apkFile = apkFile,
+                    expectedPackage = expectedPackage,
+                    onStatusUpdate = { isComplete, success, _ ->
+                        if (isComplete && success && expectedPackage.isNotBlank()) {
+                            markChainCopyInstalled(expectedPackage)
+                        }
+                    }
+                )
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
@@ -505,11 +533,15 @@ class ApkForgeViewModel @JvmOverloads constructor(
 
     fun markChainCopyInstalled(packageId: String) {
         val current = _buildProgress.value
-        if (current.chainOutcomes.isEmpty()) return
-        val updated = current.chainOutcomes.map { item ->
-            if (item.packageId == packageId) item.copy(installed = true) else item
+        if (current.chainOutcomes.isNotEmpty()) {
+            val updated = current.chainOutcomes.map { item ->
+                if (item.packageId == packageId) item.copy(installed = true) else item
+            }
+            _buildProgress.value = current.copy(chainOutcomes = updated)
         }
-        _buildProgress.value = current.copy(chainOutcomes = updated)
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { db.cloneQueueDao().markInstalledByPackage(packageId, System.currentTimeMillis()) }
+        }
     }
 
     fun resumePendingInstallIfPermitted() {
@@ -528,6 +560,18 @@ class ApkForgeViewModel @JvmOverloads constructor(
         savedStateHandle.remove<String>(KEY_PENDING_INSTALL_PATH)
         savedStateHandle.remove<String>(KEY_PENDING_INSTALL_PKG)
         _installOutcome.value = null
+    }
+
+    fun reconcileInstallSessionsAndUpdates() {
+        viewModelScope.launch(Dispatchers.IO + ioExceptionHandler) {
+            runCatching { installerHelper.reconcileStaleSessions() }
+            runCatching {
+                com.example.apkforge.updater.UpdateActions.reconcileAfterAppUpdate(getApplication(), prefsRepo)
+            }
+            runCatching {
+                com.example.apkforge.updater.UpdateActions.checkOnAppOpenIfNeeded(getApplication(), prefsRepo)
+            }
+        }
     }
 
     fun createShareIntent(apkFile: File): Result<Intent> {
@@ -1365,6 +1409,8 @@ class ApkForgeViewModel @JvmOverloads constructor(
         if (requests.isEmpty() || _buildProgress.value.isBuilding) return
         val app = getApplication<Application>()
         val total = requests.size
+        val batchId = java.util.UUID.randomUUID().toString()
+        val nowMs = System.currentTimeMillis()
         lastSubmittedRequest = requests.first()
         _isActiveBuildUpdate.value = requests.first().isUpdateFlow
         _buildProgress.value = BuildProgressState(
@@ -1388,6 +1434,22 @@ class ApkForgeViewModel @JvmOverloads constructor(
 
         activeObserverJob?.cancel()
         activeObserverJob = viewModelScope.launch {
+            val queueEntities = requests.mapIndexed { idx, r ->
+                com.example.apkforge.data.db.CloneQueueItemEntity(
+                    batchId = batchId,
+                    copyIndex = idx + 1,
+                    packageId = r.newPackageId,
+                    appLabel = r.newLabel.ifBlank { r.appLabel },
+                    status = "PENDING",
+                    requestJson = ApkBuildWorker.encodeRequest(r),
+                    createdAt = nowMs,
+                    updatedAt = nowMs
+                )
+            }
+            val queueIds = withContext(Dispatchers.IO) {
+                runCatching { db.cloneQueueDao().insertAll(queueEntities) }.getOrDefault(emptyList())
+            }
+
             val outcomes = ArrayList<ChainCopyOutcome>(total)
             var lastSuccessFile: File? = null
             var lastSuccessFp = ""
@@ -1395,6 +1457,14 @@ class ApkForgeViewModel @JvmOverloads constructor(
 
             for ((idx, request) in requests.withIndex()) {
                 val copyIndex = idx + 1
+                val queueEntity = queueIds.getOrNull(idx)?.let { queueEntities[idx].copy(id = it) }
+                if (queueEntity != null) {
+                    launch(Dispatchers.IO) {
+                        runCatching {
+                            db.cloneQueueDao().update(queueEntity.copy(status = "RUNNING", updatedAt = System.currentTimeMillis()))
+                        }
+                    }
+                }
                 if (total > 1) {
                     _buildProgress.value = _buildProgress.value.copy(
                         isBuilding = true,
@@ -1472,6 +1542,20 @@ class ApkForgeViewModel @JvmOverloads constructor(
                             val fingerprint = terminalInfo.outputData.getString(ApkBuildWorker.KEY_SIGNER_FINGERPRINT).orEmpty()
                             val logs = terminalInfo.outputData.getStringArray(ApkBuildWorker.KEY_LOGS)?.toList().orEmpty()
                             accumulatedLogs = (accumulatedLogs + logs).takeLast(120).toMutableList()
+                            if (queueEntity != null) {
+                                launch(Dispatchers.IO) {
+                                    runCatching {
+                                        db.cloneQueueDao().update(
+                                            queueEntity.copy(
+                                                status = "SUCCESS",
+                                                outputPath = outPath,
+                                                signerFingerprint = fingerprint,
+                                                updatedAt = System.currentTimeMillis()
+                                            )
+                                        )
+                                    }
+                                }
+                            }
                             if (outFile != null) {
                                 lastSuccessFile = outFile
                                 lastSuccessFp = fingerprint
@@ -1514,6 +1598,19 @@ class ApkForgeViewModel @JvmOverloads constructor(
                             val errDetails = terminalInfo.outputData.getString(ApkBuildWorker.KEY_ERROR_DETAILS) ?: errMsg
                             val logs = terminalInfo.outputData.getStringArray(ApkBuildWorker.KEY_LOGS)?.toList().orEmpty()
                             accumulatedLogs = (accumulatedLogs + logs).takeLast(120).toMutableList()
+                            if (queueEntity != null) {
+                                launch(Dispatchers.IO) {
+                                    runCatching {
+                                        db.cloneQueueDao().update(
+                                            queueEntity.copy(
+                                                status = if (wasCancelled) "CANCELLED" else "FAILED",
+                                                errorMessage = errMsg,
+                                                updatedAt = System.currentTimeMillis()
+                                            )
+                                        )
+                                    }
+                                }
+                            }
                             outcomes.add(
                                 ChainCopyOutcome(
                                     index = copyIndex,
@@ -1578,7 +1675,11 @@ class ApkForgeViewModel @JvmOverloads constructor(
         }
     }
 
-    fun startCloneJob(config: CloneConfig, copiesCount: Int = 1) {
+    fun startCloneJob(
+        config: CloneConfig,
+        copiesCount: Int = 1,
+        batchOptions: QuickCloneBatchOptions = QuickCloneBatchOptions(copiesCount = copiesCount)
+    ) {
         if (_buildProgress.value.isBuilding) return
         val analysis = _currentAnalysis.value ?: return
         val app = getApplication<Application>()
@@ -1600,6 +1701,9 @@ class ApkForgeViewModel @JvmOverloads constructor(
                         bgHex = config.backgroundColorHex,
                         tintIntensity = config.tintIntensity
                     )
+                    if (activeSourceType == "INSTALLED") {
+                        prefsRepo.recordLastQuickClone(analysis.packageName, analysis.appLabel)
+                    }
                 }
 
                 val existingPkgs = outputFiles.value.map { it.packageName }.toSet()
@@ -1613,7 +1717,9 @@ class ApkForgeViewModel @JvmOverloads constructor(
                     selfPackageName = app.packageName,
                     existingPackages = existingPkgs,
                     existingLabels = existingLabels,
-                    isPackageInstalled = ::isPackageInstalledOnDevice
+                    isPackageInstalled = ::isPackageInstalledOnDevice,
+                    startIndex = batchOptions.startIndex,
+                    useDotCloneSuffix = batchOptions.useDotCloneSuffix
                 )
 
                 val sourceFile = withContext(Dispatchers.IO) { resolveSourceApk(analysis) }
@@ -1629,12 +1735,20 @@ class ApkForgeViewModel @JvmOverloads constructor(
                 }
 
                 val requests = withContext(Dispatchers.IO) {
-                    identities.map { idSuggestion ->
-                        val perPkgCreds = keyManager.ensureKeyForPackage(idSuggestion.packageId)
+                    val sharedCreds = if (batchOptions.sharedKeyForBatch && identities.size > 1) {
+                        keyManager.ensureKeyForPackage(identities.first().packageId)
+                    } else null
+                    identities.mapIndexed { idx, idSuggestion ->
+                        val perPkgCreds = sharedCreds ?: keyManager.ensureKeyForPackage(idSuggestion.packageId)
                         val vaultToken = WorkerKeyVault.store(perPkgCreds.privateKey to perPkgCreds.certificate)
                         val persistentCustomIcon = config.customIconPath?.takeIf { it.isNotBlank() }?.let { srcPath ->
                             copyToPersistentCloneIcon(srcPath, idSuggestion.packageId)
                         }.orEmpty()
+                        val copyAccentHex = if (batchOptions.autoVaryHue && identities.size > 1) {
+                            CloneBatchPlanner.shiftedAccentHex(config.badgeColorHex, idx, batchOptions.hueStepDegrees)
+                        } else {
+                            config.badgeColorHex
+                        }
                         BuildWorkRequest(
                             jobType = if (hasSplits) "CLONE_SPLIT" else "CLONE",
                             sourcePath = sourceFile.absolutePath,
@@ -1647,7 +1761,7 @@ class ApkForgeViewModel @JvmOverloads constructor(
                             newLabel = idSuggestion.appLabel,
                             newVersionCode = config.newVersionCode,
                             newVersionName = config.newVersionName,
-                            badgeColorHex = config.badgeColorHex,
+                            badgeColorHex = copyAccentHex,
                             tintIntensity = config.tintIntensity,
                             backgroundColorHex = config.backgroundColorHex,
                             iconLookMode = config.iconLookMode.name,
@@ -1709,7 +1823,82 @@ class ApkForgeViewModel @JvmOverloads constructor(
         }
     }
 
-    suspend fun exportOutputToUri(sourceFile: File, destUri: Uri): ExportResult = withContext(Dispatchers.IO) {
+    private fun openTruncatingOutputStream(app: Application, destUri: Uri): java.io.OutputStream? {
+        return try {
+            app.contentResolver.openOutputStream(destUri, "wt")
+        } catch (_: IllegalArgumentException) {
+            app.contentResolver.openOutputStream(destUri, "w")
+        } catch (_: java.io.FileNotFoundException) {
+            app.contentResolver.openOutputStream(destUri, "w")
+        }
+    }
+
+    suspend fun exportOutputToDownloads(
+        sourceFile: File,
+        onProgress: (bytesWritten: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): ExportResult = withContext(Dispatchers.IO) {
+        val context = getApplication<Application>()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return@withContext ExportResult.Failure(
+                UiError(
+                    userMessage = context.getString(R.string.err_export_open_dest),
+                    technicalDetails = "MediaStore.Downloads requires API 29+",
+                    messageRes = R.string.err_export_open_dest
+                )
+            )
+        }
+        try {
+            if (!sourceFile.exists() || sourceFile.length() == 0L) {
+                return@withContext ExportResult.Failure(
+                    UiError(
+                        userMessage = context.getString(R.string.err_apk_missing),
+                        technicalDetails = "Missing or empty source: ${sourceFile.absolutePath}",
+                        messageRes = R.string.err_apk_missing
+                    )
+                )
+            }
+            val resolver = context.contentResolver
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, sourceFile.name)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
+                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/APK Forge")
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val destUri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: return@withContext ExportResult.Failure(
+                    UiError(
+                        userMessage = context.getString(R.string.err_export_open_dest),
+                        technicalDetails = "MediaStore.Downloads.insert returned null",
+                        messageRes = R.string.err_export_open_dest
+                    )
+                )
+            val result = exportOutputToUri(sourceFile, destUri, onProgress)
+            if (result is ExportResult.Success) {
+                val done = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+                }
+                runCatching { resolver.update(destUri, done, null, null) }
+            } else {
+                runCatching { resolver.delete(destUri, null, null) }
+            }
+            result
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (t: Throwable) {
+            ExportResult.Failure(
+                t.toUiError(
+                    fallbackMessage = context.getString(R.string.err_export_failed),
+                    fallbackRes = R.string.err_export_failed
+                )
+            )
+        }
+    }
+
+    suspend fun exportOutputToUri(
+        sourceFile: File,
+        destUri: Uri,
+        onProgress: (bytesWritten: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): ExportResult = withContext(Dispatchers.IO) {
         val context = getApplication<Application>()
         try {
             if (!sourceFile.exists() || sourceFile.length() == 0L) {
@@ -1721,12 +1910,13 @@ class ApkForgeViewModel @JvmOverloads constructor(
                     )
                 )
             }
+            val totalBytes = sourceFile.length()
             var bytesWritten = 0L
-            val rawOut = context.contentResolver.openOutputStream(destUri)
+            val rawOut = openTruncatingOutputStream(context, destUri)
                 ?: return@withContext ExportResult.Failure(
                     UiError(
                         userMessage = context.getString(R.string.err_export_open_dest),
-                        technicalDetails = "openOutputStream returned null for $destUri",
+                        technicalDetails = "openOutputStream(wt) returned null for $destUri",
                         messageRes = R.string.err_export_open_dest
                     )
                 )
@@ -1739,6 +1929,7 @@ class ApkForgeViewModel @JvmOverloads constructor(
                     while (input.read(buffer).also { read = it } != -1) {
                         bos.write(buffer, 0, read)
                         bytesWritten += read
+                        onProgress(bytesWritten, totalBytes)
                     }
                 }
                 bos.flush()

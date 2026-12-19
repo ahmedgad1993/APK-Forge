@@ -51,12 +51,20 @@ import com.example.apkforge.ui.components.GalaxyGlassCard
 import com.example.apkforge.ui.components.UiErrorCard
 import com.example.ui.theme.CosmicTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CloneBottomActionBar(
     isConfigValid: Boolean,
     isBuilding: Boolean,
     copiesCount: Int = 1,
+    baseApkBytes: Long = 0L,
+    startIndex: Int = 1,
+    autoVaryHue: Boolean = true,
+    sharedKeyForBatch: Boolean = false,
     onCopiesCountChanged: ((Int) -> Unit)? = null,
+    onStartIndexChanged: ((Int) -> Unit)? = null,
+    onAutoVaryHueChanged: ((Boolean) -> Unit)? = null,
+    onSharedKeyChanged: ((Boolean) -> Unit)? = null,
     onBack: () -> Unit,
     onExecuteClone: () -> Unit,
     modifier: Modifier = Modifier
@@ -87,35 +95,134 @@ internal fun CloneBottomActionBar(
                         fontWeight = FontWeight.SemiBold,
                         color = cosmic.textSecondary
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    if (copiesCount > 1 && baseApkBytes > 0L) {
+                        val est = com.example.apkforge.ui.CloneBatchPlanner.estimateStorageBytes(baseApkBytes, copiesCount)
+                        Text(
+                            text = stringResource(
+                                R.string.quick_clone_est_storage_fmt,
+                                com.example.apkforge.ui.ForgeFormatter.formatBytes(est)
+                            ),
+                            fontSize = 11.sp,
+                            color = cosmic.textMuted
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(1, 2, 3, 5, 10, 20).forEach { n ->
+                        val selected = copiesCount == n
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selected) cosmic.gold.copy(alpha = 0.22f) else cosmic.codeSurface,
+                            border = BorderStroke(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) cosmic.gold else cosmic.glassBorder
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(enabled = !isBuilding) { onCopiesCountChanged(n) }
+                                .testTag("copies_stepper_$n")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.clone_copies_chip_fmt, n),
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (selected) cosmic.gold else cosmic.textSecondary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = cosmic.codeSurface,
+                        border = BorderStroke(1.dp, cosmic.glassBorder),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(enabled = !isBuilding && copiesCount > 1) {
+                                onCopiesCountChanged((copiesCount - 1).coerceAtLeast(1))
+                            }
+                            .testTag("copies_dec_button")
                     ) {
-                        for (n in 1..5) {
-                            val selected = copiesCount == n
+                        Text(
+                            text = "−",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = cosmic.textPrimary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = cosmic.codeSurface,
+                        border = BorderStroke(1.dp, cosmic.glassBorder),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(enabled = !isBuilding && copiesCount < 20) {
+                                onCopiesCountChanged((copiesCount + 1).coerceAtMost(20))
+                            }
+                            .testTag("copies_inc_button")
+                    ) {
+                        Text(
+                            text = "+",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = cosmic.textPrimary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                        )
+                    }
+                }
+                if (copiesCount > 1) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (onAutoVaryHueChanged != null) {
+                            androidx.compose.material3.FilterChip(
+                                selected = autoVaryHue,
+                                onClick = { onAutoVaryHueChanged(!autoVaryHue) },
+                                label = { Text(stringResource(R.string.quick_clone_hue_step), fontSize = 11.sp) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                        if (onSharedKeyChanged != null) {
+                            androidx.compose.material3.FilterChip(
+                                selected = sharedKeyForBatch,
+                                onClick = { onSharedKeyChanged(!sharedKeyForBatch) },
+                                label = { Text(stringResource(R.string.quick_clone_shared_key), fontSize = 11.sp) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                        if (onStartIndexChanged != null) {
                             Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = if (selected) cosmic.gold.copy(alpha = 0.22f) else cosmic.codeSurface,
-                                border = BorderStroke(
-                                    width = if (selected) 1.5.dp else 1.dp,
-                                    color = if (selected) cosmic.gold else cosmic.glassBorder
-                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                color = cosmic.codeSurface,
+                                border = BorderStroke(1.dp, cosmic.glassBorder),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable(enabled = !isBuilding) { onCopiesCountChanged(n) }
-                                    .testTag("copies_stepper_$n")
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(enabled = !isBuilding) {
+                                        onStartIndexChanged(if (startIndex >= 20) 1 else startIndex + 1)
+                                    }
                             ) {
                                 Text(
-                                    text = stringResource(R.string.clone_copies_chip_fmt, n),
-                                    fontSize = 12.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) cosmic.gold else cosmic.textSecondary,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
+                                    text = "${stringResource(R.string.quick_clone_start_index)}: #$startIndex",
+                                    fontSize = 11.sp,
+                                    color = cosmic.cyan,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp)
                                 )
                             }
                         }
                     }
+                    Text(
+                        text = stringResource(R.string.quick_clone_install_note),
+                        fontSize = 11.sp,
+                        color = cosmic.textMuted
+                    )
                 }
             }
             Row(
@@ -192,8 +299,7 @@ internal fun LazyListScope.cloneOptionsItems(
     // Single Compatibility Verdict Card with 1–3 plain reasons + offline known-app catalog
     item {
         val cosmic = CosmicTheme.colors
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val isArabic = context.resources.configuration.locales.get(0)?.language == "ar"
+        val isArabic = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language == "ar"
         val knownBehavior = com.example.apkforge.engine.KnownAppBehaviorCatalog.findForPackage(report.packageName)
         val (staticVerdict, reasons) = report.computeCompatibilityVerdict()
         val verdict = when {

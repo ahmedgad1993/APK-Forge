@@ -82,7 +82,7 @@ class SplitMergerEngine {
         val diagnostics: String
     )
 
-    internal data class MergeStagingResult(
+    data class MergeStagingResult(
         val alignedApk: File,
         val minSdk: Int,
         val mergedDexCount: Int,
@@ -697,7 +697,7 @@ class SplitMergerEngine {
         )
     }
 
-    internal fun mergeToAlignedStagingApk(
+    fun mergeToAlignedStagingApk(
         splitInfo: SplitSetInfo,
         config: SplitMergeConfig,
         stagingApkOut: File,

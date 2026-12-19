@@ -222,100 +222,109 @@ class ApkBuildWorker(
             var finalSha256: String
             var finalScheme: String
 
-            var preparedSplitInfo: SplitMergerEngine.SplitSetInfo? = null
-            var preparedSplitCfg: SplitMergeConfig? = null
+            var preparedSourceApk = sourceFile
 
             if (req.jobType == "CLONE_SPLIT") {
-                var splitInfo = SplitMergerEngine.SplitSetInfo(
-                    baseApk = File(req.splitBasePath),
-                    configSplits = req.splitConfigPaths.map { File(it) },
-                    featureSplits = req.splitFeaturePaths.map { File(it) },
-                    packageName = req.originalPackageId,
+                val cacheKey = SplitPrepareCache.computeKey(
+                    originalPackageId = req.originalPackageId,
                     versionCode = req.versionCode,
-                    availableAbis = emptyList(),
-                    archiveType = runCatching { ArchiveType.valueOf(req.splitArchiveType) }.getOrDefault(ArchiveType.APKS),
-                    appLabel = req.appLabel,
-                    versionName = req.versionName,
-                    splitRelativePaths = req.splitRelativePaths,
-                    lazyContainerPathOrUri = req.lazyContainerPathOrUri.ifBlank { null },
-                    lazyConfigSplitEntries = req.lazyConfigSplitEntries,
-                    lazyFeatureSplitEntries = req.lazyFeatureSplitEntries,
-                    lazySplitAbisByEntry = req.lazySplitAbisByEntry
+                    basePath = req.splitBasePath,
+                    splitPaths = req.splitConfigPaths + req.splitFeaturePaths,
+                    lazyContainer = req.lazyContainerPathOrUri,
+                    lazyEntries = req.lazyConfigSplitEntries + req.lazyFeatureSplitEntries,
+                    targetAbis = req.splitTargetAbis
                 )
-                if (splitInfo.lazyContainerPathOrUri != null &&
-                    (splitInfo.lazyConfigSplitEntries.isNotEmpty() || splitInfo.lazyFeatureSplitEntries.isNotEmpty())
-                ) {
-                    appendLog("Extracting matching splits lazily for ${req.splitTargetAbis.ifEmpty { listOf("all") }}...")
-                    publishProgress("Preparing Splits", 0.10f, "Loading selected ABI & feature splits...")
-                    splitInfo = extractLazyContainerSplits(
-                        context = applicationContext,
-                        splitInfo = splitInfo,
-                        targetAbis = req.splitTargetAbis.toSet(),
-                        selectedNames = req.splitSelectedNames.toSet(),
-                        sandboxDir = sandboxDir,
-                        cancellationToken = cancelToken
+                val cachedMerged = SplitPrepareCache.getCachedApkOrNull(applicationContext, cacheKey)
+                val mergedUniversalApk = if (cachedMerged != null) {
+                    appendLog("Reusing cached merged universal APK (prepare-once hit).")
+                    publishProgress("Reusing Prepared Merge", 0.18f, "Skipping split merge for copy...")
+                    cachedMerged
+                } else {
+                    var splitInfo = SplitMergerEngine.SplitSetInfo(
+                        baseApk = File(req.splitBasePath),
+                        configSplits = req.splitConfigPaths.map { File(it) },
+                        featureSplits = req.splitFeaturePaths.map { File(it) },
+                        packageName = req.originalPackageId,
+                        versionCode = req.versionCode,
+                        availableAbis = emptyList(),
+                        archiveType = runCatching { ArchiveType.valueOf(req.splitArchiveType) }.getOrDefault(ArchiveType.APKS),
+                        appLabel = req.appLabel,
+                        versionName = req.versionName,
+                        splitRelativePaths = req.splitRelativePaths,
+                        lazyContainerPathOrUri = req.lazyContainerPathOrUri.ifBlank { null },
+                        lazyConfigSplitEntries = req.lazyConfigSplitEntries,
+                        lazyFeatureSplitEntries = req.lazyFeatureSplitEntries,
+                        lazySplitAbisByEntry = req.lazySplitAbisByEntry
                     )
+                    if (splitInfo.lazyContainerPathOrUri != null &&
+                        (splitInfo.lazyConfigSplitEntries.isNotEmpty() || splitInfo.lazyFeatureSplitEntries.isNotEmpty())
+                    ) {
+                        appendLog("Extracting matching splits lazily for ${req.splitTargetAbis.ifEmpty { listOf("all") }}...")
+                        publishProgress("Preparing Splits", 0.10f, "Loading selected ABI & feature splits...")
+                        splitInfo = extractLazyContainerSplits(
+                            context = applicationContext,
+                            splitInfo = splitInfo,
+                            targetAbis = req.splitTargetAbis.toSet(),
+                            selectedNames = req.splitSelectedNames.toSet(),
+                            sandboxDir = sandboxDir,
+                            cancellationToken = cancelToken
+                        )
+                    }
+                    val splitCfg = SplitMergeConfig(
+                        sourceArchiveType = splitInfo.archiveType,
+                        selectedSplits = req.splitSelectedNames.toSet(),
+                        targetAbis = req.splitTargetAbis.toSet(),
+                        removeSplitMetadata = true,
+                        outputName = "${req.originalPackageId}_merged",
+                        signingKeyAlias = req.signingKeyAlias
+                    )
+                    val tmpMerged = SplitPrepareCache.tempFileFor(applicationContext, cacheKey)
+                    appendLog("Merging split bundle once into prepare cache...")
+                    try {
+                        SplitMergerEngine().mergeToAlignedStagingApk(
+                            splitInfo = splitInfo,
+                            config = splitCfg,
+                            stagingApkOut = tmpMerged,
+                            cancellationToken = cancelToken
+                        ) { p ->
+                            appendLog("Merge: ${p.details}")
+                            publishProgress("Consolidating Split Bundle", (p.percentage * 0.45f).coerceIn(0.05f, 0.45f), p.details)
+                        }
+                        SplitPrepareCache.commitTempFile(applicationContext, cacheKey, tmpMerged)
+                    } catch (t: Throwable) {
+                        runCatching { tmpMerged.delete() }
+                        throw t
+                    }
                 }
-                val cloneCfg = req.toCloneConfig()
-                val splitCfg = SplitMergeConfig(
-                    sourceArchiveType = splitInfo.archiveType,
-                    selectedSplits = req.splitSelectedNames.toSet(),
-                    targetAbis = req.splitTargetAbis.toSet(),
-                    removeSplitMetadata = true,
-                    outputName = "${req.newPackageId}_merged",
-                    signingKeyAlias = req.signingKeyAlias
-                )
-                preparedSplitInfo = splitInfo
-                preparedSplitCfg = splitCfg
-                appendLog("Merging split bundle -> Cloning (${req.originalPackageId} -> ${req.newPackageId})...")
-                val res = cloneEngine.cloneSplitSet(
-                    splitInfo = splitInfo,
-                    splitConfig = splitCfg,
-                    cloneConfig = cloneCfg,
-                    privateKey = resolvedKeyPair.first,
-                    certificate = resolvedKeyPair.second,
-                    outputDir = outputDir,
-                    cancellationToken = cancelToken
-                ) { p ->
-                    appendLog("${p.stageName}: ${p.details}")
-                    publishProgress(p.stageName, p.percentage, p.details)
-                }
-                finalApk = res.outputApk
-                finalPkg = res.clonedPackageId
-                finalLabel = res.newLabel.ifBlank { req.appLabel }
-                finalVerName = cloneCfg.newVersionName.ifBlank { req.versionName }
-                finalVerCode = cloneCfg.newVersionCode
-                finalSize = res.finalSizeBytes
-                finalSha256 = res.signerFingerprint
-                finalScheme = schemesLabel(res.v1Verified, res.v2Verified, res.v3Verified)
-                appendLog("Verified: ${res.verificationMessage}")
-            } else {
-                val cloneCfg = req.toCloneConfig()
-                appendLog("Cloning ${req.originalPackageId} -> ${req.newPackageId}...")
-                val res = cloneEngine.cloneApk(
-                    sourceApk = sourceFile,
-                    config = cloneCfg,
-                    privateKey = resolvedKeyPair.first,
-                    certificate = resolvedKeyPair.second,
-                    outputDir = outputDir,
-                    cancellationToken = cancelToken
-                ) { p ->
-                    appendLog("${p.stageName}: ${p.details}")
-                    publishProgress(p.stageName, p.percentage, p.details)
-                }
-                if (res.badgedIconCount > 0) {
-                    appendLog("Updated ${res.badgedIconCount} launcher icon entries")
-                }
-                finalApk = res.outputApk
-                finalPkg = res.clonedPackageId
-                finalLabel = res.newLabel.ifBlank { req.appLabel }
-                finalVerName = cloneCfg.newVersionName.ifBlank { req.versionName }
-                finalVerCode = cloneCfg.newVersionCode
-                finalSize = res.finalSizeBytes
-                finalSha256 = res.signerFingerprint
-                finalScheme = schemesLabel(res.v1Verified, res.v2Verified, res.v3Verified)
-                appendLog("Verified: ${res.verificationMessage}")
+                preparedSourceApk = mergedUniversalApk
             }
+
+            val cloneCfg = req.toCloneConfig()
+            appendLog("Cloning ${req.originalPackageId} -> ${req.newPackageId}...")
+            val res = cloneEngine.cloneApk(
+                sourceApk = preparedSourceApk,
+                config = cloneCfg,
+                privateKey = resolvedKeyPair.first,
+                certificate = resolvedKeyPair.second,
+                outputDir = outputDir,
+                cancellationToken = cancelToken
+            ) { p ->
+                appendLog("${p.stageName}: ${p.details}")
+                val scaled = if (req.jobType == "CLONE_SPLIT") 0.45f + p.percentage * 0.50f else p.percentage
+                publishProgress(p.stageName, scaled.coerceIn(0f, 0.96f), p.details)
+            }
+            if (res.badgedIconCount > 0) {
+                appendLog("Updated ${res.badgedIconCount} launcher icon entries")
+            }
+            finalApk = res.outputApk
+            finalPkg = res.clonedPackageId
+            finalLabel = res.newLabel.ifBlank { req.appLabel }
+            finalVerName = cloneCfg.newVersionName.ifBlank { req.versionName }
+            finalVerCode = cloneCfg.newVersionCode
+            finalSize = res.finalSizeBytes
+            finalSha256 = res.signerFingerprint
+            finalScheme = schemesLabel(res.v1Verified, res.v2Verified, res.v3Verified)
+            appendLog("Verified: ${res.verificationMessage}")
 
             // Verify built APK via device PackageManager & self-heal any colliding authorities/permissions once
             val deviceAnalyzer = PackageAnalyzer(applicationContext)
@@ -344,26 +353,14 @@ class ApkBuildWorker(
                     forcedAuthorityRemaps = authRemaps,
                     forcedPermissionRemaps = permRemaps
                 )
-                val healedRes = if (preparedSplitInfo != null && preparedSplitCfg != null) {
-                    cloneEngine.cloneSplitSet(
-                        splitInfo = preparedSplitInfo,
-                        splitConfig = preparedSplitCfg,
-                        cloneConfig = healedCfg,
-                        privateKey = resolvedKeyPair.first,
-                        certificate = resolvedKeyPair.second,
-                        outputDir = outputDir,
-                        cancellationToken = cancelToken
-                    )
-                } else {
-                    cloneEngine.cloneApk(
-                        sourceApk = sourceFile,
-                        config = healedCfg,
-                        privateKey = resolvedKeyPair.first,
-                        certificate = resolvedKeyPair.second,
-                        outputDir = outputDir,
-                        cancellationToken = cancelToken
-                    )
-                }
+                val healedRes = cloneEngine.cloneApk(
+                    sourceApk = preparedSourceApk,
+                    config = healedCfg,
+                    privateKey = resolvedKeyPair.first,
+                    certificate = resolvedKeyPair.second,
+                    outputDir = outputDir,
+                    cancellationToken = cancelToken
+                )
                 val healedTmpApk = healedRes.outputApk
                 finalSize = healedRes.finalSizeBytes
                 finalSha256 = healedRes.signerFingerprint

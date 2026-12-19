@@ -364,6 +364,10 @@ fun OutputManagerScreen(
                         viewModel.launchInstalledApp(out.packageName)
                     }
                     val candidate = updateCandidates[out.packageName]
+                    val errLaunchCloneMsg = stringResource(R.string.err_launch_clone)
+                    val errShareFailedMsg = stringResource(R.string.err_share_failed)
+                    val chainQueuedTemplate = stringResource(R.string.clone_chain_queued_fmt, "\u0000")
+                    val actionCancelLabel = stringResource(R.string.action_cancel)
 
                     CloneOutputCard(
                         output = out,
@@ -400,7 +404,7 @@ fun OutputManagerScreen(
                                 runCatching { context.startActivity(it) }
                                     .onFailure { t ->
                                         actionError = t.toUiError(
-                                            fallbackMessage = context.getString(R.string.err_launch_clone),
+                                            fallbackMessage = errLaunchCloneMsg,
                                             fallbackRes = R.string.err_launch_clone
                                         )
                                     }
@@ -420,14 +424,14 @@ fun OutputManagerScreen(
                                     runCatching { context.startActivity(shareIntent) }
                                         .onFailure { t ->
                                             actionError = t.toUiError(
-                                                fallbackMessage = context.getString(R.string.err_share_failed),
+                                                fallbackMessage = errShareFailedMsg,
                                                 fallbackRes = R.string.err_share_failed
                                             )
                                         }
                                 },
                                 onFailure = { t ->
                                     actionError = t.toUiError(
-                                        fallbackMessage = context.getString(R.string.err_share_failed),
+                                        fallbackMessage = errShareFailedMsg,
                                         fallbackRes = R.string.err_share_failed
                                     )
                                 }
@@ -443,8 +447,8 @@ fun OutputManagerScreen(
                                 viewModel.cloneAgainFromOutput(out, suggestion.packageId, suggestion.appLabel)
                                 coroutineScope.launch {
                                     val res = snackbarHostState.showSnackbar(
-                                        message = context.getString(R.string.clone_chain_queued_fmt, suggestion.appLabel),
-                                        actionLabel = context.getString(R.string.action_cancel),
+                                        message = chainQueuedTemplate.replace("\u0000", suggestion.appLabel),
+                                        actionLabel = actionCancelLabel,
                                         duration = androidx.compose.material3.SnackbarDuration.Long
                                     )
                                     if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) {

@@ -216,6 +216,10 @@ fun CloneWizardScreen(
         initialBgHex = userPrefs.lastBgColorHex
     )
 
+    val errOpenSelectedImageMsg = stringResource(R.string.err_open_selected_image)
+    val errVerifyPreviewMsg = stringResource(R.string.err_verify_preview)
+    val errShareFailedMsg = stringResource(R.string.err_share_failed)
+
     val customIconPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
@@ -228,7 +232,7 @@ fun CloneWizardScreen(
                     },
                     onFailure = { t ->
                         actionError = t.toUiError(
-                            fallbackMessage = context.getString(R.string.err_open_selected_image),
+                            fallbackMessage = errOpenSelectedImageMsg,
                             fallbackRes = R.string.err_open_selected_image
                         )
                     }
@@ -294,7 +298,7 @@ fun CloneWizardScreen(
                 postVerifySummary = summary
             }.onFailure { t ->
                 actionError = t.toUiError(
-                    fallbackMessage = context.getString(R.string.err_verify_preview),
+                    fallbackMessage = errVerifyPreviewMsg,
                     fallbackRes = R.string.err_verify_preview
                 )
             }
@@ -423,7 +427,19 @@ fun CloneWizardScreen(
             enable16KbAlignment = true
         )
         wizardStep = 2
-        viewModel.startCloneJob(config, copiesCount = copiesOverride ?: optionsState.copiesCount)
+        val effectiveCopies = copiesOverride ?: optionsState.copiesCount
+        viewModel.startCloneJob(
+            config = config,
+            copiesCount = effectiveCopies,
+            batchOptions = com.example.apkforge.ui.QuickCloneBatchOptions(
+                copiesCount = effectiveCopies,
+                startIndex = optionsState.startIndex,
+                useDotCloneSuffix = optionsState.useDotCloneSuffix,
+                autoVaryHue = optionsState.autoVaryHue,
+                sharedKeyForBatch = optionsState.sharedKeyForBatch,
+                installAfterBuild = optionsState.installAfterBuild
+            )
+        )
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -622,7 +638,14 @@ fun CloneWizardScreen(
                             isConfigValid = isConfigValid,
                             isBuilding = buildProgress.isBuilding,
                             copiesCount = optionsState.copiesCount,
+                            baseApkBytes = rep.fileSizeBytes,
+                            startIndex = optionsState.startIndex,
+                            autoVaryHue = optionsState.autoVaryHue,
+                            sharedKeyForBatch = optionsState.sharedKeyForBatch,
                             onCopiesCountChanged = { optionsState.copiesCount = it },
+                            onStartIndexChanged = { optionsState.startIndex = it },
+                            onAutoVaryHueChanged = { optionsState.autoVaryHue = it },
+                            onSharedKeyChanged = { optionsState.sharedKeyForBatch = it },
                             onBack = { wizardStep = 0 },
                             onExecuteClone = { triggerExecuteClone() },
                             modifier = Modifier.fillMaxWidth()
@@ -809,14 +832,14 @@ fun CloneWizardScreen(
                                         runCatching { context.startActivity(shareIntent) }
                                             .onFailure { t ->
                                                 actionError = t.toUiError(
-                                                    fallbackMessage = context.getString(R.string.err_share_failed),
+                                                    fallbackMessage = errShareFailedMsg,
                                                     fallbackRes = R.string.err_share_failed
                                                 )
                                             }
                                     },
                                     onFailure = { t ->
                                         actionError = t.toUiError(
-                                            fallbackMessage = context.getString(R.string.err_share_failed),
+                                            fallbackMessage = errShareFailedMsg,
                                             fallbackRes = R.string.err_share_failed
                                         )
                                     }
@@ -857,7 +880,14 @@ fun CloneWizardScreen(
                     isConfigValid = isConfigValid,
                     isBuilding = buildProgress.isBuilding,
                     copiesCount = optionsState.copiesCount,
+                    baseApkBytes = rep.fileSizeBytes,
+                    startIndex = optionsState.startIndex,
+                    autoVaryHue = optionsState.autoVaryHue,
+                    sharedKeyForBatch = optionsState.sharedKeyForBatch,
                     onCopiesCountChanged = { optionsState.copiesCount = it },
+                    onStartIndexChanged = { optionsState.startIndex = it },
+                    onAutoVaryHueChanged = { optionsState.autoVaryHue = it },
+                    onSharedKeyChanged = { optionsState.sharedKeyForBatch = it },
                     onBack = { wizardStep = 0 },
                     onExecuteClone = { triggerExecuteClone() },
                     modifier = Modifier

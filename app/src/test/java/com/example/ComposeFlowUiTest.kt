@@ -89,7 +89,7 @@ class ComposeFlowUiTest {
             composeRule.onNodeWithTag("settings_lazy_list").performScrollToNode(hasTestTag("contact_app_version"))
             composeRule.waitForIdle()
             composeRule.onNodeWithTag("contact_app_version").assertIsDisplayed()
-            composeRule.onNodeWithText("Version 1.0 (1)").assertIsDisplayed()
+            composeRule.onNodeWithText("Version 1.0.1 (2)").assertIsDisplayed()
         } finally {
             scenario.close()
         }
@@ -151,7 +151,7 @@ class ComposeFlowUiTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("contact_app_version").assertIsDisplayed()
         composeRule.onNodeWithText(
-            arContext.getString(R.string.contact_app_version_fmt, "1.0", 1)
+            arContext.getString(R.string.contact_app_version_fmt, "1.0.1", 2)
         ).assertIsDisplayed()
     }
 

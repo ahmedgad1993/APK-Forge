@@ -108,7 +108,14 @@ object ApkToolsEngine {
     fun copyFileToUri(context: Context, source: File, destUri: Uri): Long {
         var total = 0L
         val buf = ByteArray(64 * 1024)
-        context.contentResolver.openOutputStream(destUri)?.use { out ->
+        val outStream = try {
+            context.contentResolver.openOutputStream(destUri, "wt")
+        } catch (_: IllegalArgumentException) {
+            context.contentResolver.openOutputStream(destUri, "w")
+        } catch (_: java.io.FileNotFoundException) {
+            context.contentResolver.openOutputStream(destUri, "w")
+        }
+        outStream?.use { out ->
             source.inputStream().use { inp ->
                 while (true) {
                     val read = inp.read(buf)
@@ -277,55 +284,59 @@ object ApkToolsEngine {
         onStatus: (String) -> Unit
     ) {
         val workDir = File(context.cacheDir, "tools_install_${System.currentTimeMillis()}").apply { mkdirs() }
-        val splitEngine = SplitMergerEngine()
-        val detected = FileChannel.open(bundleFile.toPath(), StandardOpenOption.READ).use { ch ->
-            ArchiveDetector.detect(ch, displayName)
-        }
-        val inspected = FileChannel.open(bundleFile.toPath(), StandardOpenOption.READ).use { ch ->
-            splitEngine.inspectSplitContainerInPlace(
-                containerChannel = ch,
-                containerDisplayName = displayName,
-                containerSourceRef = bundleFile.absolutePath,
-                workDir = workDir,
-                detectedType = detected.archiveType,
-                cancellationToken = cancelToken
-            )
-        }
-        val deviceAbis = Build.SUPPORTED_ABIS.toList()
-        val autoAbis = if (inspected.availableAbis.isNotEmpty()) {
-            CloneWizardEngine.autoSelectTargetAbis(deviceAbis, inspected.availableAbis)
-        } else emptySet()
-        onStatus("Extracting matching splits...")
-        val extracted = FileChannel.open(bundleFile.toPath(), StandardOpenOption.READ).use { ch ->
-            splitEngine.extractLazySplitsForBuild(
-                containerChannel = ch,
-                splitInfo = inspected,
-                targetAbis = autoAbis,
-                selectedNames = emptySet(),
-                destDir = File(workDir, "extracted").apply { mkdirs() },
-                cancellationToken = cancelToken
-            )
-        }
-        val userLang = Locale.getDefault().language.lowercase(Locale.US)
-        val apksToInstall = buildList {
-            add(extracted.baseApk)
-            addAll((extracted.configSplits + extracted.featureSplits).filter { f ->
-                val lower = f.name.lowercase(Locale.US)
-                if (lower.startsWith("split_config.") || lower.startsWith("config.")) {
-                    val token = lower.substringAfter("config.").removeSuffix(".apk")
-                    val isLangSplit = token.length in 2..3 && token.all { it in 'a'..'z' }
-                    !isLangSplit || token == userLang || token == "en"
-                } else true
-            })
-        }
-        onStatus("Staging ${apksToInstall.size} APKs in PackageInstaller...")
-        PackageInstallerHelper(context).installViaSession(
-            apkFiles = apksToInstall,
-            targetPackageName = inspected.packageName,
-            onStagingProgress = { pct ->
-                onStatus("Installing... ${(pct * 100).toInt()}%")
+        try {
+            val splitEngine = SplitMergerEngine()
+            val detected = FileChannel.open(bundleFile.toPath(), StandardOpenOption.READ).use { ch ->
+                ArchiveDetector.detect(ch, displayName)
             }
-        )
+            val inspected = FileChannel.open(bundleFile.toPath(), StandardOpenOption.READ).use { ch ->
+                splitEngine.inspectSplitContainerInPlace(
+                    containerChannel = ch,
+                    containerDisplayName = displayName,
+                    containerSourceRef = bundleFile.absolutePath,
+                    workDir = workDir,
+                    detectedType = detected.archiveType,
+                    cancellationToken = cancelToken
+                )
+            }
+            val deviceAbis = Build.SUPPORTED_ABIS.toList()
+            val autoAbis = if (inspected.availableAbis.isNotEmpty()) {
+                CloneWizardEngine.autoSelectTargetAbis(deviceAbis, inspected.availableAbis)
+            } else emptySet()
+            onStatus("Extracting matching splits...")
+            val extracted = FileChannel.open(bundleFile.toPath(), StandardOpenOption.READ).use { ch ->
+                splitEngine.extractLazySplitsForBuild(
+                    containerChannel = ch,
+                    splitInfo = inspected,
+                    targetAbis = autoAbis,
+                    selectedNames = emptySet(),
+                    destDir = File(workDir, "extracted").apply { mkdirs() },
+                    cancellationToken = cancelToken
+                )
+            }
+            val userLang = Locale.getDefault().language.lowercase(Locale.US)
+            val apksToInstall = buildList {
+                add(extracted.baseApk)
+                addAll((extracted.configSplits + extracted.featureSplits).filter { f ->
+                    val lower = f.name.lowercase(Locale.US)
+                    if (lower.startsWith("split_config.") || lower.startsWith("config.")) {
+                        val token = lower.substringAfter("config.").removeSuffix(".apk")
+                        val isLangSplit = token.length in 2..3 && token.all { it in 'a'..'z' }
+                        !isLangSplit || token == userLang || token == "en"
+                    } else true
+                })
+            }
+            onStatus("Staging ${apksToInstall.size} APKs in PackageInstaller...")
+            PackageInstallerHelper(context).installViaSession(
+                apkFiles = apksToInstall,
+                targetPackageName = inspected.packageName,
+                onStagingProgress = { pct ->
+                    onStatus("Installing... ${(pct * 100).toInt()}%")
+                }
+            )
+        } finally {
+            runCatching { workDir.deleteRecursively() }
+        }
     }
 
     /**

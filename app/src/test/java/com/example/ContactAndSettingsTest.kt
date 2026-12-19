@@ -73,8 +73,8 @@ class ContactAndSettingsTest {
     fun readAppVersionReflectsPackageManagerInfo() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val meta = ContactDeveloperIntentHelper.readAppVersion(app)
-        assertEquals("1.0", meta.versionName)
-        assertEquals(1L, meta.versionCode)
+        assertEquals("1.0.1", meta.versionName)
+        assertEquals(2L, meta.versionCode)
     }
 
     @Test
@@ -137,10 +137,10 @@ class ContactAndSettingsTest {
         assertNotNull(recipients)
         assertEquals(ContactDeveloperIntentHelper.DEVELOPER_EMAIL, recipients!!.first())
         val subject = rawEmail.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty()
-        assertTrue(subject.contains("1.0"))
+        assertTrue(subject.contains("1.0.1"))
         val body = rawEmail.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-        assertTrue(body.contains("1.0"))
-        assertTrue(body.contains("(1)"))
+        assertTrue(body.contains("1.0.1"))
+        assertTrue(body.contains("(2)"))
 
         // 1. No email app -> safe false return
         assertFalse(ContactDeveloperIntentHelper.launchEmail(app, versionMeta))

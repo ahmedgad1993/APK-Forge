@@ -126,7 +126,8 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 680.dp)
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = 16.dp)
+                .testTag("dashboard_lazy_list"),
             contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -302,13 +303,54 @@ fun DashboardScreen(
                 }
             }
 
-            // Optional In-App Update Card (strictly between Clone hero and Tools grid)
+            // Quick Clone Row (between Clone hero and Update banner)
+            item {
+                val recentClones = outputs.take(3)
+                if (recentClones.isNotEmpty() || userPrefs.lastQuickClonePackage.isNotBlank()) {
+                    GalaxyGlassCard(
+                        accentColor = cosmic.cyan,
+                        contentPadding = 12.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_quick_clone_row")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.quick_clone_row_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = cosmic.cyan
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            recentClones.forEach { clone ->
+                                CosmicOutlinedButton(
+                                    text = clone.appLabel.ifBlank { clone.packageName },
+                                    accentColor = cosmic.cyan,
+                                    onClick = {
+                                        val srcPkg = clone.sourcePackage.ifBlank { clone.packageName }
+                                        val match = installedApps.firstOrNull { it.packageName == srcPkg }
+                                        if (match != null) {
+                                            viewModel.analyzeInstalledApp(match, targetRouteAfterAnalyze = AppRoute.CloneWizard)
+                                        } else {
+                                            onNavigate(AppRoute.MyClones)
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("quick_clone_chip_${clone.packageName}")
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // In-App Update Banner (between Quick Clone row and Tools grid)
             item {
                 val updateState by com.example.apkforge.updater.UpdateStateBus.state.collectAsState()
                 val release = updateState.availableRelease
-                val integrity = remember(context) {
-                    com.example.apkforge.security.RuntimeIntegrityChecker.evaluate(context)
-                }
+                var expandChangelog by remember(release?.versionName) { mutableStateOf(false) }
                 if (release != null && release.versionName != userPrefs.dismissedUpdateVersion) {
                     GalaxyGlassCard(
                         accentColor = cosmic.violet,
@@ -317,40 +359,83 @@ fun DashboardScreen(
                             .fillMaxWidth()
                             .testTag("home_update_card")
                     ) {
-                        Text(
-                            text = stringResource(R.string.updater_card_title_fmt, release.versionName),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = cosmic.violet
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = buildString {
-                                if (release.apkSizeBytes > 0L) append(formatFileSize(release.apkSizeBytes))
-                                if (release.changelogShort.isNotBlank()) {
-                                    if (isNotEmpty()) append(" • ")
-                                    append(release.changelogShort.lines().firstOrNull().orEmpty())
-                                }
-                            },
-                            fontSize = 12.sp,
-                            color = cosmic.textSecondary,
-                            maxLines = 2
-                        )
-                        if (!integrity.isTrusted) {
-                            Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = stringResource(R.string.updater_integrity_blocked),
-                                fontSize = 12.sp,
-                                color = cosmic.rose
+                                text = stringResource(R.string.updater_card_title_fmt, release.versionName),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = cosmic.violet,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (release.apkSizeBytes > 0L) {
+                                Text(
+                                    text = formatFileSize(release.apkSizeBytes),
+                                    fontSize = 12.sp,
+                                    color = cosmic.textMuted
+                                )
+                            }
                         }
-                        if (updateState.isDownloading) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            androidx.compose.material3.LinearProgressIndicator(
-                                progress = { updateState.downloadFraction },
-                                modifier = Modifier.fillMaxWidth(),
-                                color = cosmic.violet
+                        if (release.changelogShort.isNotBlank()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (expandChangelog) release.changelogShort else release.changelogShort.lines().firstOrNull().orEmpty(),
+                                fontSize = 12.sp,
+                                color = cosmic.textSecondary,
+                                maxLines = if (expandChangelog) 12 else 2,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            TextButton(
+                                onClick = { expandChangelog = !expandChangelog },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (expandChangelog) R.string.updater_changelog_collapse
+                                        else R.string.updater_changelog_expand
+                                    ),
+                                    fontSize = 12.sp,
+                                    color = cosmic.violet
+                                )
+                            }
+                        }
+                        if (updateState.isDownloading || updateState.isPaused || updateState.isVerifying) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            if (updateState.isVerifying) {
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = cosmic.green
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(stringResource(R.string.updater_verifying), fontSize = 12.sp, color = cosmic.green)
+                            } else {
+                                androidx.compose.material3.LinearProgressIndicator(
+                                    progress = { updateState.downloadFraction },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = cosmic.violet
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                val pct = (updateState.downloadFraction * 100f).toInt()
+                                val detail = buildString {
+                                    append(com.example.apkforge.ui.ForgeFormatter.isolateLtr("$pct%"))
+                                    if (updateState.totalBytes > 0L) {
+                                        append(" • ${formatFileSize(updateState.downloadedBytes)} / ${formatFileSize(updateState.totalBytes)}")
+                                    }
+                                    if (updateState.speedBytesPerSec > 0L) {
+                                        append(" • ${formatFileSize(updateState.speedBytesPerSec)}/s")
+                                    }
+                                    if (updateState.etaSeconds > 0L) {
+                                        append(" • ${com.example.apkforge.ui.ForgeFormatter.formatDurationSeconds(updateState.etaSeconds)}")
+                                    }
+                                    if (updateState.isPaused) {
+                                        append(" • ${stringResource(R.string.updater_paused)}")
+                                    }
+                                }
+                                Text(detail, fontSize = 12.sp, color = cosmic.textSecondary)
+                            }
                         }
                         updateState.errorMessage?.let { err ->
                             Spacer(modifier = Modifier.height(6.dp))
@@ -362,26 +447,47 @@ fun DashboardScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             val downloaded = updateState.downloadedApkFile
-                            if (downloaded != null && downloaded.exists()) {
-                                CosmicPrimaryButton(
-                                    text = stringResource(R.string.updater_install_ready),
-                                    containerColor = cosmic.green,
-                                    enabled = integrity.isTrusted,
-                                    onClick = { viewModel.installApk(downloaded, context.packageName) }
-                                )
-                            } else if (updateState.isDownloading) {
-                                CosmicOutlinedButton(
-                                    text = stringResource(R.string.action_cancel),
-                                    accentColor = cosmic.rose,
-                                    onClick = { viewModel.cancelAppUpdateDownload() }
-                                )
-                            } else {
-                                CosmicPrimaryButton(
-                                    text = stringResource(R.string.updater_download_in_app),
-                                    containerColor = cosmic.violet,
-                                    enabled = integrity.isTrusted,
-                                    onClick = { viewModel.startAppUpdateDownload(release) }
-                                )
+                            when {
+                                downloaded != null && downloaded.exists() -> {
+                                    CosmicPrimaryButton(
+                                        text = stringResource(R.string.updater_install_ready),
+                                        containerColor = cosmic.green,
+                                        onClick = { viewModel.installApk(downloaded, context.packageName) },
+                                        modifier = Modifier.testTag("updater_install_button")
+                                    )
+                                }
+                                updateState.isDownloading -> {
+                                    CosmicOutlinedButton(
+                                        text = stringResource(R.string.updater_pause),
+                                        accentColor = cosmic.gold,
+                                        onClick = { viewModel.pauseAppUpdateDownload() }
+                                    )
+                                    CosmicOutlinedButton(
+                                        text = stringResource(R.string.action_cancel),
+                                        accentColor = cosmic.rose,
+                                        onClick = { viewModel.cancelAppUpdateDownload(release) }
+                                    )
+                                }
+                                updateState.isPaused -> {
+                                    CosmicPrimaryButton(
+                                        text = stringResource(R.string.updater_resume),
+                                        containerColor = cosmic.violet,
+                                        onClick = { viewModel.startAppUpdateDownload(release) }
+                                    )
+                                    CosmicOutlinedButton(
+                                        text = stringResource(R.string.action_cancel),
+                                        accentColor = cosmic.rose,
+                                        onClick = { viewModel.cancelAppUpdateDownload(release) }
+                                    )
+                                }
+                                !updateState.isVerifying -> {
+                                    CosmicPrimaryButton(
+                                        text = stringResource(R.string.updater_download_in_app),
+                                        containerColor = cosmic.violet,
+                                        onClick = { viewModel.startAppUpdateDownload(release) },
+                                        modifier = Modifier.testTag("updater_download_button")
+                                    )
+                                }
                             }
                             CosmicOutlinedButton(
                                 text = stringResource(R.string.updater_open_github),
@@ -397,23 +503,37 @@ fun DashboardScreen(
                                 onClick = { viewModel.dismissAppUpdateVersion(release.versionName) },
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Text(stringResource(R.string.updater_later), color = cosmic.textMuted)
+                                Text(stringResource(R.string.updater_skip_version), color = cosmic.textMuted)
                             }
                         }
                     }
                 }
             }
 
-            // Compact 2-column Tools Section (no new tabs)
+            // Compact 2-column Tools Section + All Tools Hub link
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = stringResource(R.string.tools_section_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = cosmic.textPrimary,
-                        modifier = Modifier.padding(horizontal = 2.dp)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.tools_section_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = cosmic.textPrimary,
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        )
+                        TextButton(
+                            onClick = { onNavigate(AppRoute.AllTools) },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("open_all_tools_button")
+                        ) {
+                            Text(stringResource(R.string.tools_all_button), color = cosmic.cyan, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     val toolTiles = listOf(
                         Triple(R.string.tool_merge_splits, R.string.tool_merge_splits_desc, AppRoute.ToolMergeSplits to cosmic.gold),
                         Triple(R.string.tool_extract_apk, R.string.tool_extract_apk_desc, AppRoute.ToolExtractApk to cosmic.green),
@@ -465,7 +585,35 @@ fun DashboardScreen(
                 }
             }
 
-            // Installed apps now open in shared full-height InstalledAppPicker modal sheet below
+            // Persistent retry card if system install confirmation failed to launch
+            val retryConfirmIntent = installSession.pendingConfirmIntent
+            if (installSession.confirmLaunchFailed && retryConfirmIntent != null) {
+                item {
+                    GalaxyGlassCard(
+                        accentColor = cosmic.gold,
+                        contentPadding = 12.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("install_confirm_retry_card")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.err_install_confirm_launch_failed),
+                            fontSize = 12.sp,
+                            color = cosmic.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        CosmicPrimaryButton(
+                            text = stringResource(R.string.action_continue_install),
+                            containerColor = cosmic.gold,
+                            onClick = {
+                                val res = runCatching { context.startActivity(retryConfirmIntent) }
+                                if (res.isSuccess) InstallSessionBus.consumePendingConfirmIntent()
+                            },
+                            modifier = Modifier.testTag("continue_install_retry_button")
+                        )
+                    }
+                }
+            }
 
             // Export / Install Feedback Banners
             exportResult?.let { res ->
@@ -509,12 +657,14 @@ fun DashboardScreen(
             }
 
             installSession.error?.let { err ->
-                item {
-                    UiErrorCard(
-                        error = err,
-                        onDismiss = { InstallSessionBus.clearState() },
-                        testTag = "home_install_error"
-                    )
+                if (!installSession.confirmLaunchFailed) {
+                    item {
+                        UiErrorCard(
+                            error = err,
+                            onDismiss = { InstallSessionBus.clearState() },
+                            testTag = "home_install_error"
+                        )
+                    }
                 }
             }
         }

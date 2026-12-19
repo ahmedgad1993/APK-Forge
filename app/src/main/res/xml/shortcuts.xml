@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="clone_app"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/quick_clone_shortcut_clone"
+        android:shortcutLongLabel="@string/quick_clone_shortcut_clone">
+        <intent
+            android:action="com.apkforge.gad.ACTION_SHORTCUT_CLONE"
+            android:targetPackage="com.apkforge.gad"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_clone_last"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/quick_clone_shortcut_last"
+        android:shortcutLongLabel="@string/quick_clone_shortcut_last">
+        <intent
+            android:action="com.apkforge.gad.ACTION_SHORTCUT_QUICK_CLONE_LAST"
+            android:targetPackage="com.apkforge.gad"
+            android:targetClass="com.example.MainActivity" />
+    </shortcut>
+</shortcuts>
